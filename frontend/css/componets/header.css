@@ -248,3 +248,67 @@
     padding: 28px 22px;
   }
 }
+
+/*Encabezado de inico de sesion*/
+.enlace-activo {
+  color: var(--color-crema);
+  border-bottom: 3px solid var(--color-rojo-claro);
+}
+
+.usuario-sesion {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  text-decoration: none;
+  color: var(--color-crema);
+}
+
+.usuario-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  font-family: var(--fuente-titulos);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--color-crema);
+  background-image: var(--degradado-rojo);
+  border: 2px solid var(--color-rosa-oscuro);
+  border-radius: 50%;
+  box-shadow: var(--sombra-boton);
+}
+
+.usuario-datos {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.usuario-nombre {
+  font-weight: 700;
+}
+
+.usuario-rol {
+  font-size: 0.75rem;
+  color: var(--color-rosa);
+}
+
+.formulario-error {
+  padding: 0.625rem 0.875rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-crema);
+  background-color: rgba(154, 3, 30, 0.35);
+  border: 1px solid var(--color-rojo-claro);
+  border-radius: var(--radio-borde);
+}
+
+/* Debe ir al final: hace que el atributo hidden oculte aunque el elemento tenga display. */
+[hidden] {
+  display: none;
+}
+
+[hidden] {
+  display: none;
+}

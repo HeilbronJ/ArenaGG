@@ -32,6 +32,15 @@
             Registrarse
           </button>
         </div>
+        <!-- perfil en barra <div class="grupo-botones" data-solo-sesion hidden>
+          <a class="usuario-sesion" href="frontend/pages/perfil.html" title="Ver mi perfil">
+            <span class="usuario-avatar" aria-hidden="true"></span>
+            <span class="usuario-datos">
+              <span class="usuario-nombre"></span>
+              <span class="usuario-rol"></span>
+            </span>
+          </a>
+        </div>-->
       </nav>
     </div>
   </header>
@@ -49,6 +58,8 @@
 
         <label for="login-contrasena">Contraseña</label>
         <input id="login-contrasena" name="contrasena" type="password" placeholder="Ingresa tu contraseña" required>
+
+        <p class="formulario-error" role="alert" hidden></p>
 
         <button class="boton boton-principal modal-enviar" type="submit">Iniciar sesión</button>
       </form>
@@ -80,6 +91,8 @@
 
         <label for="registro-confirmar">Confirmar contraseña</label>
         <input id="registro-confirmar" name="confirmar" type="password" placeholder="Repite tu contraseña" required>
+
+        <p class="formulario-error" role="alert" hidden></p>
 
         <button class="boton boton-principal modal-enviar" type="submit">Registrarme</button>
       </form>
@@ -306,6 +319,7 @@
 
   <script src="frontend/js/pages/index.js" defer></script>
   <script src="frontend/js/componets/header.js" defer></script>
+  <script src="frontend/js/global.js" defer></script>
 
 </body>
 </html>
