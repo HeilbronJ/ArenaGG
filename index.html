@@ -9,7 +9,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Teko:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
-  <link rel="stylesheet" href="frontend/css/styles.css">
+  <link rel="stylesheet" href="frontend/css/global.css">
+  <link rel="stylesheet" href="frontend/css/componets/header.css">
+  <link rel="stylesheet" href="frontend/css/componets/footer.css">
+  <link rel="stylesheet" href="frontend/css/pages/index.css">
 </head>
 <body>
   <header class="encabezado-sitio">
@@ -17,6 +20,7 @@
       <a class="logo" href="index.html">Arena<span class="logo-destacado">GG</span></a>
       <nav class="navegacion-principal" aria-label="Principal">
         <ul class="lista-enlaces">
+          <li><a class="enlace-navegacion" href="frontend/pages/torneos.html">Ver torneos</a></li>
           <li><a class="enlace-navegacion" href="#juegos">Juegos disponibles</a></li>
           <li><a class="enlace-navegacion" href="#como-funciona">Cómo funciona</a></li>
         </ul>
@@ -88,7 +92,7 @@
   </section>
 
   <main>
-    <section class="portada">
+    <section class="portada" id="inicio">
       <div class="contenedor portada-contenido">
         <p class="portada-etiqueta"><span class="punto-activo" aria-hidden="true"></span>Torneos de videojuegos entre equipos e individuales<span class="punto-activo" aria-hidden="true"></span></p>
         <h1 class="portada-titulo">
@@ -243,7 +247,7 @@
       <nav class="pie-navegacion" aria-label="Explorar">
         <h2 class="pie-titulo">Explorar</h2>
         <ul class="pie-lista">
-          <li><a class="pie-enlace" href="index.html">Inicio</a></li>
+          <li><a class="pie-enlace" href="#inicio">Inicio</a></li>
           <li><a class="pie-enlace" href="#juegos">Juegos disponibles</a></li>
           <li><a class="pie-enlace" href="#como-funciona">Cómo funciona</a></li>
         </ul>
@@ -300,6 +304,8 @@
     </div>
   </footer>
 
-  <script src="frontend/js/index.js" defer></script>
+  <script src="frontend/js/pages/index.js" defer></script>
+  <script src="frontend/js/componets/header.js" defer></script>
+
 </body>
 </html>

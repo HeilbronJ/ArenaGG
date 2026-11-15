@@ -1,0 +1,347 @@
+/* ---------- Portada (bienvenida centrada) ---------- */
+.portada {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: 90vh;
+  padding-block: var(--espacio-xl);
+  overflow: hidden;
+  background-image: radial-gradient(ellipse at center, rgba(154, 3, 30, 0.4) 0%, transparent 60%);
+  border-bottom: 1px solid var(--color-borde);
+}
+
+/* Cuadrícula de fondo que se desvanece hacia los bordes */
+.portada::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(rgba(187, 85, 95, 0.14) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(187, 85, 95, 0.14) 1px, transparent 1px);
+  background-size: 3.5rem 3.5rem;
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 0%, transparent 70%);
+  mask-image: radial-gradient(ellipse at center, #000 0%, transparent 70%);
+}
+
+/* Haz de luz roja en diagonal */
+.portada::after {
+  content: "";
+  position: absolute;
+  top: -10%;
+  left: 58%;
+  z-index: -1;
+  width: 28%;
+  height: 120%;
+  background-image: linear-gradient(180deg, transparent, rgba(181, 5, 36, 0.6), transparent);
+  filter: blur(2.5rem);
+  transform: skewX(-20deg);
+}
+
+.portada-contenido {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espacio-l);
+  max-width: 60rem;
+  text-align: center;
+}
+
+.portada-etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-rosa);
+  background-color: rgba(103, 2, 20, 0.6);
+  border: 1px solid var(--color-rosa-oscuro);
+  border-radius: 1.25rem;
+}
+
+.punto-activo {
+  width: 0.5rem;
+  height: 0.5rem;
+  background-color: var(--color-rojo-claro);
+  border-radius: 50%;
+  box-shadow: 0 0 0.5rem var(--color-rojo-claro);
+}
+
+.portada-titulo {
+  font-size: clamp(3.75rem, 14vw, 8.5rem);
+  line-height: 0.9;
+  letter-spacing: 0.125rem;
+  text-shadow: var(--sombra-texto);
+}
+
+.portada-palabra {
+  display: block;
+}
+
+.portada-palabra-degradada {
+  color: transparent;
+  text-shadow: none;
+  background-image: linear-gradient(90deg, var(--color-rosa-oscuro), var(--color-rosa));
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0.25rem 1.25rem rgba(154, 3, 30, 0.8));
+}
+
+.portada-texto {
+  max-width: 40rem;
+  font-size: 1.25rem;
+  color: var(--color-crema);
+  text-shadow: var(--sombra-texto);
+}
+
+/* ---------- Secciones ---------- */
+.seccion {
+  padding-block: var(--espacio-xl);
+}
+
+.seccion-encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--espacio-m);
+  margin-bottom: var(--espacio-l);
+}
+
+.seccion-titulo {
+  font-size: clamp(2.5rem, 6vw, 3.5rem);
+  text-shadow: var(--sombra-texto);
+}
+
+/* Barra roja bajo cada título de sección */
+.seccion-titulo::after {
+  content: "";
+  display: block;
+  width: 5rem;
+  height: 0.25rem;
+  margin-top: 0.75rem;
+  background-image: linear-gradient(90deg, var(--color-rojo-claro), transparent);
+  border-radius: 0.25rem;
+  box-shadow: 0 0 1rem rgba(181, 5, 36, 0.8);
+}
+
+.seccion-subtitulo {
+  margin-top: 0.75rem;
+  color: var(--color-rosa);
+}
+
+/* ---------- Juegos disponibles (riel) ---------- */
+.seccion-juegos {
+  background-image: linear-gradient(180deg, transparent 0%, rgba(103, 2, 20, 0.45) 100%);
+}
+
+.riel-controles {
+  display: flex;
+  gap: var(--espacio-s);
+}
+
+.boton-riel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
+  cursor: pointer;
+  color: var(--color-crema);
+  background-color: rgba(1, 1, 1, 0.6);
+  border: 1px solid var(--color-rosa-oscuro);
+  border-radius: var(--radio-borde);
+  box-shadow: var(--sombra-boton);
+  transition: background 0.3s, border-color 0.3s;
+}
+
+.boton-riel:hover {
+  background-image: var(--degradado-rojo-brillante);
+  border-color: transparent;
+}
+
+.icono-riel {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.riel-juegos {
+  display: flex;
+  gap: var(--espacio-l);
+  margin: 0;
+  padding: 1.5rem 0.25rem 2.5rem;
+  overflow-x: auto;
+  list-style: none;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-rojo) var(--color-vino-oscuro);
+}
+
+.riel-elemento {
+  flex: 0 0 auto;
+  width: min(78vw, 17rem);
+  scroll-snap-align: start;
+}
+
+.juego-tarjeta {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background-color: var(--color-negro);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-tarjeta);
+  box-shadow: var(--sombra-tarjeta);
+  transition: transform 0.3s, border-color 0.3s, box-shadow 0.3s;
+}
+
+.juego-tarjeta:hover {
+  border-color: var(--color-rojo-claro);
+  box-shadow: var(--sombra-tarjeta), 0 0 2rem rgba(181, 5, 36, 0.55);
+  transform: translateY(-0.5rem);
+}
+
+.juego-imagen {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s;
+}
+
+.juego-tarjeta:hover .juego-imagen {
+  transform: scale(1.06);
+}
+
+.juego-informacion {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 3.5rem 1.25rem 1.25rem;
+  background-image: linear-gradient(0deg, rgba(1, 1, 1, 0.97) 35%, rgba(1, 1, 1, 0.6) 70%, transparent 100%);
+}
+
+.juego-genero {
+  align-self: flex-start;
+  padding: 0.125rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background-image: var(--degradado-rojo-brillante);
+  border-radius: 0.25rem;
+  box-shadow: var(--sombra-brillo-rojo);
+}
+
+.juego-nombre {
+  font-size: 2.25rem;
+  text-shadow: var(--sombra-texto);
+}
+
+.juego-detalle {
+  font-size: 0.9rem;
+  color: var(--color-rosa);
+}
+
+.juego-enlace {
+  margin-top: 0.75rem;
+  padding: 0.5rem;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  color: var(--color-crema);
+  background-color: rgba(1, 1, 1, 0.5);
+  border: 1px solid var(--color-rosa-oscuro);
+  border-radius: var(--radio-borde);
+  transition: background 0.3s, border-color 0.3s;
+}
+
+.juego-enlace:hover {
+  background-image: var(--degradado-rojo-brillante);
+  border-color: transparent;
+}
+
+/* ---------- Cómo funciona (franja inclinada) ---------- */
+.seccion-oscura {
+  padding-block: calc(var(--espacio-xl) + 3rem);
+  background-image: linear-gradient(135deg, var(--color-vino) 0%, var(--color-vino-oscuro) 45%, var(--color-negro) 100%);
+  clip-path: polygon(0 3rem, 100% 0, 100% calc(100% - 3rem), 0 100%);
+}
+
+.lista-pasos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--espacio-l);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: paso;
+}
+
+.paso {
+  padding: var(--espacio-l);
+  counter-increment: paso;
+  background-image: linear-gradient(160deg, rgba(154, 3, 30, 0.55), rgba(1, 1, 1, 0.88));
+  border: 1px solid var(--color-borde);
+  border-top: 4px solid var(--color-rojo-claro);
+  border-radius: var(--radio-tarjeta);
+  box-shadow: var(--sombra-tarjeta);
+  transition: transform 0.3s, border-color 0.3s;
+}
+
+.paso:hover {
+  border-color: var(--color-rojo-claro);
+  transform: translateY(-0.25rem);
+}
+
+/* Número grande con solo el contorno */
+.paso::before {
+  display: block;
+  margin-bottom: var(--espacio-s);
+  font-family: var(--fuente-titulos);
+  font-size: 5.5rem;
+  font-weight: 700;
+  line-height: 1;
+  content: counter(paso);
+  color: transparent;
+  -webkit-text-stroke: 2px var(--color-rosa-oscuro);
+}
+
+.paso-titulo {
+  margin-bottom: var(--espacio-s);
+  font-size: 2rem;
+}
+
+.paso-texto {
+  color: var(--color-crema);
+}
+
+/* ---------- Accesibilidad: sin animaciones si el usuario lo pide ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .boton,
+  .boton-riel,
+  .boton-red,
+  .juego-tarjeta,
+  .juego-imagen,
+  .juego-enlace,
+  .paso {
+    transition: none;
+  }
+
+  .boton:hover,
+  .boton-red:hover,
+  .juego-tarjeta:hover,
+  .juego-tarjeta:hover .juego-imagen,
+  .paso:hover {
+    transform: none;
+  }
+}
+

@@ -1,0 +1,282 @@
+/* ===== Página de torneos ===== */
+
+.torneos-portada {
+  padding-block: var(--espacio-xl) var(--espacio-l);
+  background-image: radial-gradient(ellipse at 20% 0%, rgba(154, 3, 30, 0.4) 0%, transparent 60%);
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.torneos-portada .portada-etiqueta {
+  margin-bottom: var(--espacio-m);
+}
+
+.torneos-titulo {
+  font-size: clamp(4rem, 12vw, 7.5rem);
+  line-height: 0.9;
+  text-shadow: var(--sombra-texto);
+}
+
+.torneos-titulo::after {
+  content: "";
+  display: block;
+  width: 5.5rem;
+  height: 0.3rem;
+  margin-top: 1rem;
+  background-image: linear-gradient(90deg, var(--color-rojo-claro), transparent);
+  border-radius: 0.25rem;
+  box-shadow: 0 0 1rem rgba(181, 5, 36, 0.8);
+}
+
+.torneos-texto {
+  max-width: 36rem;
+  margin-top: var(--espacio-m);
+  font-size: 1.125rem;
+  text-shadow: var(--sombra-texto);
+}
+
+.torneos-contenido {
+  padding-top: var(--espacio-l);
+}
+
+/* ---------- Filtros ---------- */
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--espacio-m) 1.25rem;
+  padding: 1.25rem 1.5rem;
+  background-color: rgba(52, 2, 11, 0.9);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-tarjeta);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+.filtro-grupo {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-direction: column;
+  max-width: 18rem;
+  gap: 0.375rem;
+}
+
+.filtro-etiqueta {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-rosa);
+}
+
+.filtro-selector {
+  width: 100%;
+  min-height: 2.75rem;
+  padding-inline: 0.875rem;
+  font-family: var(--fuente-texto);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--color-crema);
+  color-scheme: dark;
+  background-color: var(--color-negro);
+  border: 1px solid var(--color-rosa-oscuro);
+  border-radius: var(--radio-borde);
+}
+
+.filtros-contador {
+  margin-left: auto;
+  font-family: var(--fuente-titulos);
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.boton-limpiar {
+  color: var(--color-rosa);
+  background-color: transparent;
+  border-color: var(--color-rosa-oscuro);
+}
+
+.boton-limpiar:hover {
+  color: var(--color-crema);
+  background-color: rgba(187, 85, 95, 0.2);
+  border-color: var(--color-rojo-claro);
+}
+
+/* ---------- Tarjetas de torneo ---------- */
+.cuadricula-torneos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+  gap: var(--espacio-l);
+  padding-block: var(--espacio-l);
+}
+
+.torneo-tarjeta {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-image: linear-gradient(180deg, var(--color-vino), var(--color-vino-oscuro));
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-tarjeta);
+  box-shadow: var(--sombra-tarjeta);
+  transition: transform 0.3s, border-color 0.3s;
+}
+
+.torneo-tarjeta:hover {
+  border-color: var(--color-rojo-claro);
+  transform: translateY(-0.25rem);
+}
+
+.torneo-media {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background-color: var(--color-negro);
+}
+
+.torneo-media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(180deg, rgba(1, 1, 1, 0.75) 0%, transparent 45%, rgba(1, 1, 1, 0.4) 100%);
+}
+
+.torneo-imagen {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+}
+
+.torneo-juego,
+.torneo-estado {
+  position: absolute;
+  top: 0.875rem;
+  z-index: 1;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.torneo-juego {
+  left: 0.875rem;
+  background-color: rgba(1, 1, 1, 0.75);
+  border: 1px solid var(--color-rosa-oscuro);
+  border-radius: 0.25rem;
+}
+
+.torneo-estado {
+  right: 0.875rem;
+  letter-spacing: 0.03rem;
+  text-transform: uppercase;
+  border: 1px solid;
+  border-radius: 999px;
+}
+
+.estado-abierto {
+  color: var(--color-crema);
+  background-color: var(--color-negro);
+  border-color: var(--color-crema);
+}
+
+.estado-lleno {
+  color: var(--color-crema);
+  background-color: var(--color-rojo);
+  border-color: var(--color-rojo-claro);
+}
+
+.estado-en-curso {
+  color: var(--color-rosa);
+  background-color: var(--color-negro);
+  border-color: var(--color-rosa-oscuro);
+}
+
+.estado-finalizado {
+  color: var(--color-rosa);
+  background-color: var(--color-vino-oscuro);
+  border-color: var(--color-borde);
+}
+
+.torneo-cuerpo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding: 1.25rem 1.375rem 1.5rem;
+}
+
+.torneo-nombre {
+  font-size: 2.375rem;
+}
+
+.torneo-fecha,
+.torneo-formato {
+  font-size: 0.95rem;
+  color: var(--color-rosa);
+}
+
+.torneo-cupo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.torneo-cupo-libres {
+  color: var(--color-rosa);
+}
+
+.torneo-barra {
+  width: 100%;
+  height: 0.5rem;
+  overflow: hidden;
+  -webkit-appearance: none;
+  appearance: none;
+  background-color: rgba(1, 1, 1, 0.75);
+  border: none;
+  border-radius: 0.25rem;
+}
+
+.torneo-barra::-webkit-progress-bar {
+  background-color: rgba(1, 1, 1, 0.75);
+  border-radius: 0.25rem;
+}
+
+.torneo-barra::-webkit-progress-value {
+  background-image: linear-gradient(90deg, var(--color-rojo-claro), var(--color-rosa));
+  border-radius: 0.25rem;
+}
+
+.torneo-barra::-moz-progress-bar {
+  background-image: linear-gradient(90deg, var(--color-rojo-claro), var(--color-rosa));
+  border-radius: 0.25rem;
+}
+
+.torneo-enlace {
+  margin-top: auto;
+}
+
+.torneos-vacio {
+  padding: var(--espacio-xl) var(--espacio-m);
+  text-align: center;
+  color: var(--color-rosa);
+  background-color: rgba(52, 2, 11, 0.6);
+  border: 1px dashed var(--color-rosa-oscuro);
+  border-radius: var(--radio-tarjeta);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .torneo-tarjeta,
+  .boton-salir {
+    transition: none;
+  }
+
+  .torneo-tarjeta:hover {
+    transform: none;
+  }
+}
+
+/* Debe ir al final: hace que el atributo hidden oculte aunque el elemento tenga display. */
+[hidden] {
+  display: none;
+}
