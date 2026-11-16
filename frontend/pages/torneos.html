@@ -23,7 +23,7 @@
           <li><a class="enlace-navegacion" href="../../index.html">Inicio</a></li>
           <li><a class="enlace-navegacion" href="../pages/torneos.html">Ver torneos</a></li>
         </ul>
-        <div class="grupo-botones">
+        <div class="grupo-botones" data-solo-visitante>
           <button class="boton boton-secundario" type="button" data-modal-open="modal-login">
             Iniciar sesión
           </button>
@@ -31,15 +31,15 @@
             Registrarse
           </button>
         </div>
-        <!-- perfil en barra <div class="grupo-botones" data-solo-sesion hidden>
-          <a class="usuario-sesion" href="perfil.html" title="Ver mi perfil">
+        <div class="grupo-botones" data-solo-sesion hidden>
+          <a class="usuario-sesion" href="frontend/pages/perfil.html" title="Ver mi perfil">
             <span class="usuario-avatar" aria-hidden="true"></span>
             <span class="usuario-datos">
               <span class="usuario-nombre"></span>
               <span class="usuario-rol"></span>
             </span>
           </a>
-        </div>-->
+        </div>
       </nav>
     </div>
   </header>
@@ -247,7 +247,7 @@
 
   <script src="../js/pages/torneos.js" defer></script>
   <script src="../js/componets/header.js" defer></script>
-  <script src="../js/global.js" defer></script>
+  <script src="../js/sesion.js" defer></script>
 
 </body>
 </html>

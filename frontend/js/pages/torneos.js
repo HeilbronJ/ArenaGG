@@ -154,7 +154,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function actualizarSaludo() {
     const usuario = obtenerUsuario();
-    saludo.textContent = usuario ? `Hola, ${usuario.nick}. Bienvenido a` : "Torneos abiertos para todos";
+    saludo.textContent = usuario ? `Hola, ${usuario.nick}. Bienvenido a` : "Navega y conoce nuestros";
   }
 
   // ----- Preparar la página -----

@@ -304,11 +304,10 @@
   border-radius: var(--radio-borde);
 }
 
-/* Debe ir al final: hace que el atributo hidden oculte aunque el elemento tenga display. */
-[hidden] {
-  display: none;
-}
-
-[hidden] {
+/* Hace que el atributo hidden oculte aunque el elemento tenga display: flex.
+   Los selectores más específicos aseguran que funcione sin importar el orden. */
+[hidden],
+[data-solo-visitante][hidden],
+[data-solo-sesion][hidden] {
   display: none;
 }
