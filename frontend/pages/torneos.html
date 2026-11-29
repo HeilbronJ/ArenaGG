@@ -99,6 +99,34 @@
     </div>
   </section>
 
+  <!-- Modal para solicitar el rol de organizador -->
+  <section class="modal" id="modal-solicitud-organizador" aria-hidden="true">
+    <div class="modal-contenido modal-solicitud-contenido" role="dialog" aria-modal="true" aria-labelledby="titulo-solicitud-organizador">
+      <button class="modal-cerrar" type="button" data-modal-close aria-label="Cerrar">&times;</button>
+      <h2 class="modal-titulo" id="titulo-solicitud-organizador">Solicitar rol de organizador</h2>
+      <p class="modal-descripcion">Cuéntanos por qué quieres organizar torneos en ArenaGG.</p>
+
+      <form class="formulario-modal" id="formulario-solicitud-organizador">
+        <label for="solicitud-nick">Nombre del jugador</label>
+        <input id="solicitud-nick" name="nick" type="text" readonly required>
+
+        <label for="solicitud-mensaje">Mensaje</label>
+        <textarea id="solicitud-mensaje" name="mensaje" rows="5" maxlength="1000" placeholder="Explica por qué deseas obtener este rol..." required></textarea>
+
+        <p class="formulario-error" id="error-solicitud-organizador" role="alert" hidden></p>
+        <div class="solicitud-acciones">
+          <button class="boton boton-secundario" type="button" data-modal-close>Cancelar</button>
+          <button class="boton boton-principal" type="submit">Enviar</button>
+        </div>
+      </form>
+
+      <div class="solicitud-confirmacion" id="confirmacion-solicitud-organizador" role="status" aria-live="polite" hidden>
+        <p>¡Tu solicitud fue enviada correctamente!</p>
+        <button class="boton boton-principal" type="button" data-modal-close>Cerrar</button>
+      </div>
+    </div>
+  </section>
+
   <main>
     <section class="torneos-portada">
       <div class="contenedor">
@@ -150,6 +178,14 @@
         <div class="torneos-vacio" id="torneos-vacio" hidden>
           <p>No hay torneos con esos filtros. Prueba con otro juego o estado.</p>
         </div>
+
+        <section class="solicitud-organizador" id="solicitud-organizador" aria-labelledby="titulo-crear-torneo" hidden>
+          <div class="solicitud-organizador-texto">
+            <h2 id="titulo-crear-torneo">¿Quieres crear tu propio torneo?</h2>
+            <p>Para crear un torneo necesitas tener el rol de organizador. Este rol también te dará acceso al panel de organizador, donde podrás hacer seguimiento de los torneos que crees y acceder a otras funcionalidades relacionadas con su gestión.</p>
+          </div>
+          <button class="boton boton-principal solicitud-organizador-boton" type="button" data-modal-open="modal-solicitud-organizador">Solicitar rol de organizador</button>
+        </section>
       </div>
     </section>
   </main>

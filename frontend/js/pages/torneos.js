@@ -39,6 +39,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const contador = document.querySelector("#contador-torneos");
   const mensajeVacio = document.querySelector("#torneos-vacio");
   const saludo = document.querySelector("#saludo-usuario");
+  const seccionSolicitud = document.querySelector("#solicitud-organizador");
+  const formularioSolicitud = document.querySelector("#formulario-solicitud-organizador");
+  const nombreSolicitud = document.querySelector("#solicitud-nick");
+  const mensajeSolicitud = document.querySelector("#solicitud-mensaje");
+  const errorSolicitud = document.querySelector("#error-solicitud-organizador");
+  const confirmacionSolicitud = document.querySelector("#confirmacion-solicitud-organizador");
 
   // Los cuatro selectores juntos, para repetir acciones sin copiar código.
   const selectores = [selectorCategoria, selectorJuego, selectorEstado, selectorModo];
@@ -155,7 +161,68 @@ document.addEventListener("DOMContentLoaded", () => {
   function actualizarSaludo() {
     const usuario = obtenerUsuario();
     saludo.textContent = usuario ? `Hola, ${usuario.nick}. Bienvenido a` : "Navega y conoce nuestros";
+
+    // La invitación solo se muestra a usuarios autenticados con rol de jugador.
+    const puedeSolicitar = Boolean(usuario && usuario.rol === "jugador");
+    seccionSolicitud.hidden = !puedeSolicitar;
+    if (puedeSolicitar) nombreSolicitud.value = usuario.nick;
   }
+
+  // En esta versión sin backend, la solicitud se conserva en localStorage para pruebas.
+  formularioSolicitud.addEventListener("submit", (evento) => {
+    evento.preventDefault();
+    errorSolicitud.hidden = true;
+
+    const usuario = obtenerUsuario();
+    if (!usuario || usuario.rol !== "jugador") {
+      errorSolicitud.textContent = "Debes iniciar sesión con una cuenta de jugador para enviar esta solicitud.";
+      errorSolicitud.hidden = false;
+      return;
+    }
+
+    const mensaje = mensajeSolicitud.value.trim();
+    if (!mensaje) {
+      errorSolicitud.textContent = "Escribe un mensaje para explicar tu solicitud.";
+      errorSolicitud.hidden = false;
+      mensajeSolicitud.focus();
+      return;
+    }
+
+    let solicitudes = [];
+    try {
+      const guardadas = JSON.parse(localStorage.getItem("solicitudesOrganizador"));
+      solicitudes = Array.isArray(guardadas) ? guardadas : [];
+      solicitudes.push({
+        nick: usuario.nick,
+        correo: usuario.correo,
+        mensaje,
+        fecha: new Date().toISOString(),
+        estado: "pendiente",
+      });
+      localStorage.setItem("solicitudesOrganizador", JSON.stringify(solicitudes));
+    } catch {
+      errorSolicitud.textContent = "No se pudo guardar la solicitud. Inténtalo nuevamente.";
+      errorSolicitud.hidden = false;
+      return;
+    }
+
+    formularioSolicitud.hidden = true;
+    confirmacionSolicitud.hidden = false;
+  });
+
+  // Al cerrar el modal, dejar el formulario listo para una próxima solicitud.
+  document.querySelectorAll('#modal-solicitud-organizador [data-modal-close]').forEach((boton) => {
+    boton.addEventListener("click", () => {
+      window.setTimeout(() => {
+        formularioSolicitud.reset();
+        formularioSolicitud.hidden = false;
+        confirmacionSolicitud.hidden = true;
+        errorSolicitud.hidden = true;
+        const usuario = obtenerUsuario();
+        nombreSolicitud.value = usuario && usuario.rol === "jugador" ? usuario.nick : "";
+      }, 0);
+    });
+  });
 
   // ----- Preparar la página -----
 
