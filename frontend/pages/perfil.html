@@ -36,6 +36,167 @@
     </div>
   </header>
 
+  <main>
+    <section class="perfil-cabecera">
+      <div class="contenedor">
+        <div class="perfil-banner">
+          <div class="perfil-identidad">
+            <div class="perfil-avatar" aria-hidden="true"></div>
+            <div class="perfil-datos">
+              <h1 class="perfil-nombre"></h1>
+              <p class="perfil-rol"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="seccion perfil-contenido">
+      <div class="contenedor">
+        <!--
+          Para agregar una sección nueva:
+          1. Copia un <button class="boton pestana"> y cambia su data-pestana y su texto.
+          2. Copia un <div class="pestana-panel"> y pon el mismo valor en su data-panel.
+          perfil.js detecta las pestañas solo, no hay que tocar nada más.
+        -->
+        <div class="pestanas" role="tablist" aria-label="Secciones del perfil">
+          <button class="boton pestana" type="button" role="tab" data-pestana="equipos" aria-selected="true">Mis equipos</button>
+          <button class="boton pestana" type="button" role="tab" data-pestana="torneos" aria-selected="false">Mis torneos</button>
+          <button class="boton pestana" type="button" role="tab" data-pestana="notificaciones" aria-selected="false">Notificaciones</button>
+          <button class="boton pestana" type="button" role="tab" data-pestana="configuracion" aria-selected="false">Configuración</button>
+        </div>
+
+        <!-- Sección: Mis equipos -->
+        <div class="pestana-panel" role="tabpanel" data-panel="equipos">
+          <div class="panel-encabezado">
+            <h2 class="panel-titulo">Mis equipos</h2>
+            <p class="panel-descripcion">Los equipos en los que estás registrado.</p>
+          </div>
+          <div class="cuadricula-equipos" id="lista-equipos">
+            <!-- Aquí irán las tarjetas de los equipos, antes del cuadrado de crear equipo. -->
+            <button class="equipo-nuevo" type="button" aria-label="Crear un equipo nuevo">
+              <svg class="equipo-nuevo-icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+              <span class="equipo-nuevo-texto">Crear equipo</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Sección: Mis torneos -->
+        <div class="pestana-panel" role="tabpanel" data-panel="torneos" hidden>
+          <div class="panel-encabezado">
+            <h2 class="panel-titulo">Mis torneos</h2>
+            <p class="panel-descripcion">Los torneos en los que estás inscrito.</p>
+          </div>
+          <!-- Aquí irán las tarjetas de los torneos: <div class="cuadricula-torneos"> -->
+          <div class="panel-vacio">
+            <p class="panel-texto">Todavía no estás inscrito en ningún torneo.</p>
+            <a class="boton boton-principal" href="torneos.html">Ver torneos</a>
+          </div>
+        </div>
+
+        <!-- Sección: Notificaciones -->
+        <div class="pestana-panel" role="tabpanel" data-panel="notificaciones" hidden>
+          <div class="panel-encabezado">
+            <h2 class="panel-titulo">Notificaciones</h2>
+            <p class="panel-descripcion">Fechas de tus partidos, invitaciones a equipos y avisos.</p>
+          </div>
+          <!-- Aquí irán las notificaciones. -->
+          <div class="panel-vacio">
+            <p class="panel-texto">No tienes notificaciones por ahora.</p>
+          </div>
+        </div>
+
+        <!-- Sección: Configuración -->
+        <div class="pestana-panel" role="tabpanel" data-panel="configuracion" hidden>
+          <div class="panel-encabezado">
+            <h2 class="panel-titulo">Configuración</h2>
+            <p class="panel-descripcion">Cambia tu foto, tu banner y los datos de tu cuenta.</p>
+          </div>
+
+          <div class="config-cuadricula">
+            <section class="config-bloque" aria-labelledby="titulo-config-foto">
+              <h3 class="config-titulo" id="titulo-config-foto">Foto de perfil</h3>
+              <div class="config-fila">
+                <div class="config-avatar" id="config-foto-vista" aria-hidden="true"></div>
+                <div class="config-acciones">
+                  <input class="campo-archivo" type="file" id="config-foto" accept="image/*">
+                  <label class="boton boton-secundario" for="config-foto">Cambiar foto</label>
+                  <button class="boton boton-limpiar" type="button" id="config-quitar-foto" hidden>Quitar foto</button>
+                </div>
+              </div>
+              <p class="config-texto">Se recorta en círculo. Funciona mejor con una imagen cuadrada.</p>
+              <p class="mensaje-config" id="mensaje-foto" role="status" hidden></p>
+            </section>
+
+            <section class="config-bloque" aria-labelledby="titulo-config-datos">
+              <h3 class="config-titulo" id="titulo-config-datos">Datos de la cuenta</h3>
+              <form class="config-formulario" id="formulario-datos">
+                <div class="campo">
+                  <label class="campo-etiqueta" for="config-nick">Nombre de usuario</label>
+                  <input class="campo-entrada" id="config-nick" name="nick" type="text" autocomplete="username" required>
+                </div>
+                <div class="campo">
+                  <label class="campo-etiqueta" for="config-correo">Correo electrónico</label>
+                  <input class="campo-entrada" id="config-correo" name="correo" type="email" autocomplete="email" readonly>
+                </div>
+                <p class="mensaje-config" id="mensaje-datos" role="status" hidden></p>
+                <button class="boton boton-principal" type="submit">Guardar nombre</button>
+              </form>
+            </section>
+
+            <section class="config-bloque config-bloque-ancho" aria-labelledby="titulo-config-banner">
+              <h3 class="config-titulo" id="titulo-config-banner">Banner</h3>
+              <div class="config-banner-vista" id="config-banner-vista"></div>
+              <div class="config-acciones">
+                <input class="campo-archivo" type="file" id="config-banner" accept="image/*">
+                <label class="boton boton-secundario" for="config-banner">Cambiar banner</label>
+                <button class="boton boton-limpiar" type="button" id="config-quitar-banner" hidden>Quitar banner</button>
+              </div>
+              <p class="config-texto">Se recorta en formato panorámico. Usa una imagen ancha para que se vea completa.</p>
+              <p class="mensaje-config" id="mensaje-banner" role="status" hidden></p>
+            </section>
+
+            <section class="config-bloque" aria-labelledby="titulo-config-contrasena">
+              <h3 class="config-titulo" id="titulo-config-contrasena">Contraseña</h3>
+              <form class="config-formulario" id="formulario-contrasena">
+                <div class="campo">
+                  <label class="campo-etiqueta" for="config-actual">Contraseña actual</label>
+                  <input class="campo-entrada" id="config-actual" name="actual" type="password" autocomplete="current-password" required>
+                </div>
+                <div class="campo">
+                  <label class="campo-etiqueta" for="config-nueva">Contraseña nueva</label>
+                  <input class="campo-entrada" id="config-nueva" name="nueva" type="password" autocomplete="new-password" required>
+                </div>
+                <div class="campo">
+                  <label class="campo-etiqueta" for="config-confirmar">Confirmar contraseña nueva</label>
+                  <input class="campo-entrada" id="config-confirmar" name="confirmar" type="password" autocomplete="new-password" required>
+                </div>
+                <p class="mensaje-config" id="mensaje-contrasena" role="status" hidden></p>
+                <button class="boton boton-principal" type="submit">Cambiar contraseña</button>
+              </form>
+            </section>
+
+            <section class="config-bloque" aria-labelledby="titulo-config-sesion">
+              <h3 class="config-titulo" id="titulo-config-sesion">Sesión</h3>
+              <p class="config-texto">Cierra la sesión en este navegador.</p>
+              <div class="config-acciones">
+                <button class="boton boton-secundario" type="button" data-cerrar-sesion>Cerrar sesión</button>
+              </div>
+            </section>
+
+            <section class="config-bloque config-bloque-peligro" aria-labelledby="titulo-config-eliminar">
+              <h3 class="config-titulo" id="titulo-config-eliminar">Eliminar cuenta</h3>
+              <p class="config-texto">Se borra tu cuenta y no se puede recuperar.</p>
+              <div class="config-acciones">
+                <button class="boton boton-peligro" type="button" id="config-eliminar">Eliminar mi cuenta</button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
   <footer class="pie-sitio">
     <div class="contenedor pie-contenido">
       <div class="pie-marca">
@@ -103,6 +264,7 @@
   </footer>
 
   <script src="../js/pages/perfil.js" defer></script>
+  <script src="../js/componets/configuracion.js" defer></script>
   <script src="../js/componets/header.js" defer></script>
   <script src="../js/sesion.js" defer></script>
 

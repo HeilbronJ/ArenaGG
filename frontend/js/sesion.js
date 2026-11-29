@@ -37,8 +37,10 @@ function leerCuentas() {
 function guardarCuentas(cuentas) {
   try {
     localStorage.setItem("cuentas", JSON.stringify(cuentas));
-  } catch {
-    // Sin almacenamiento disponible: las cuentas no se guardan.
+    return true;
+  } catch (error) {
+    console.error("Error al guardar las cuentas:", error);
+    return false;
   }
 }
 
@@ -117,6 +119,72 @@ function cerrarSesion() {
     // Sin almacenamiento disponible.
   }
   document.dispatchEvent(new Event("sesion-cambiada"));
+}
+
+// ----- Cambios en la cuenta con la sesión iniciada -----
+
+// Cambia datos de la cuenta: nick, foto o banner. Devuelve { ok: true } o { ok: false, mensaje }.
+function actualizarCuenta(cambios) {
+  const usuario = obtenerUsuario();
+  if (!usuario) return { ok: false, mensaje: "No hay una sesión iniciada." };
+
+  const cuentas = leerCuentas();
+  const posicion = cuentas.findIndex((cuenta) => cuenta.correo === usuario.correo);
+  if (posicion === -1) return { ok: false, mensaje: "No se encontró la cuenta. Inicia sesión de nuevo." };
+
+  if (cambios.nick !== undefined) {
+    const nick = cambios.nick.trim();
+    if (nick.length === 0) {
+      return { ok: false, mensaje: "El nombre de usuario no puede estar vacío." };
+    }
+    const repetido = cuentas.some(
+      (cuenta, lugar) => lugar !== posicion && cuenta.nick.toLowerCase() === nick.toLowerCase()
+    );
+    if (repetido) {
+      return { ok: false, mensaje: "Ese nombre de usuario ya está en uso." };
+    }
+    cambios = { ...cambios, nick: nick };
+  }
+
+  cuentas[posicion] = { ...cuentas[posicion], ...cambios };
+  if (!guardarCuentas(cuentas)) {
+    return { ok: false, mensaje: "No se pudo guardar. Prueba con una imagen más pequeña." };
+  }
+
+  guardarUsuario({ nick: cuentas[posicion].nick, rol: cuentas[posicion].rol, correo: cuentas[posicion].correo });
+  return { ok: true };
+}
+
+// Cambia la contraseña si la actual es correcta y la nueva tiene 8 o más caracteres.
+function cambiarContrasena(actual, nueva) {
+  const usuario = obtenerUsuario();
+  if (!usuario) return { ok: false, mensaje: "No hay una sesión iniciada." };
+
+  const cuentas = leerCuentas();
+  const cuenta = cuentas.find((item) => item.correo === usuario.correo);
+  if (!cuenta) return { ok: false, mensaje: "No se encontró la cuenta. Inicia sesión de nuevo." };
+
+  if (cuenta.contrasena !== actual) {
+    return { ok: false, mensaje: "La contraseña actual no es correcta." };
+  }
+  if (nueva.length < 8) {
+    return { ok: false, mensaje: "La nueva contraseña debe tener 8 o más caracteres." };
+  }
+
+  cuenta.contrasena = nueva;
+  if (!guardarCuentas(cuentas)) {
+    return { ok: false, mensaje: "No se pudo guardar el cambio." };
+  }
+  return { ok: true };
+}
+
+// Borra la cuenta con la sesión iniciada y cierra la sesión.
+function eliminarCuenta() {
+  const usuario = obtenerUsuario();
+  if (!usuario) return;
+
+  guardarCuentas(leerCuentas().filter((cuenta) => cuenta.correo !== usuario.correo));
+  cerrarSesion();
 }
 
 sembrarCuentasDePrueba();

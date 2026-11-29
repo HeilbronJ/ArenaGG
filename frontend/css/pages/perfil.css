@@ -1,0 +1,411 @@
+/* ===== Mensaje de error de los formularios ===== */
+
+.formulario-error {
+  padding: 0.625rem 0.875rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-crema);
+  background-color: rgba(154, 3, 30, 0.35);
+  border: 1px solid var(--color-rojo-claro);
+  border-radius: var(--radio-borde);
+}
+
+/* ===== Círculo de usuario: foto y efecto al pasar el mouse ===== */
+
+.usuario-foto {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.usuario-sesion:hover .usuario-avatar {
+  border-color: var(--color-rojo-claro);
+  box-shadow: var(--sombra-brillo-rojo);
+}
+
+/* ===== Página de perfil ===== */
+
+.perfil-cabecera {
+  padding-block: var(--espacio-l) 0;
+}
+
+/* Fondo por defecto del banner (también lo usa la vista previa de Configuración) */
+.perfil-banner,
+.config-banner-vista {
+  background-color: var(--color-negro);
+  background-image:
+    linear-gradient(rgba(187, 85, 95, 0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(187, 85, 95, 0.12) 1px, transparent 1px),
+    radial-gradient(circle at 85% 15%, rgba(181, 5, 36, 0.6) 0%, transparent 55%),
+    linear-gradient(135deg, var(--color-vino) 0%, var(--color-negro) 100%);
+  background-size: 3.5rem 3.5rem, 3.5rem 3.5rem, auto, auto;
+}
+
+/* Banner: zona gruesa donde irá la imagen que ponga el usuario */
+.perfil-banner {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  min-height: 23rem;
+  padding: var(--espacio-m);
+  overflow: hidden;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-tarjeta);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+.perfil-banner-imagen {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Panel de cristal esmerilado: se lee bien sobre cualquier imagen de banner */
+.perfil-identidad {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-l);
+  padding: var(--espacio-m) var(--espacio-l) var(--espacio-m) var(--espacio-m);
+  background-color: rgba(1, 1, 1, 0.55);
+  border: 1px solid rgba(254, 250, 224, 0.2);
+  border-radius: var(--radio-tarjeta);
+  box-shadow: var(--sombra-tarjeta);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.perfil-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 7rem;
+  height: 7rem;
+  overflow: hidden;
+  font-family: var(--fuente-titulos);
+  font-size: 4rem;
+  font-weight: 700;
+  color: var(--color-crema);
+  background-image: var(--degradado-rojo);
+  border: 3px solid var(--color-rosa-oscuro);
+  border-radius: 50%;
+  box-shadow: var(--sombra-brillo-rojo);
+}
+
+.perfil-nombre {
+  font-size: clamp(2.75rem, 7vw, 4.5rem);
+  line-height: 0.9;
+  text-shadow: var(--sombra-texto);
+}
+
+.perfil-rol {
+  margin-top: 0.375rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--color-rosa);
+}
+
+/* ---------- Pestañas (botones de las secciones) ---------- */
+.perfil-contenido {
+  padding-top: var(--espacio-l);
+}
+
+.pestanas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: var(--espacio-l);
+}
+
+.pestana {
+  color: var(--color-rosa);
+  background-color: rgba(1, 1, 1, 0.55);
+  border-color: var(--color-rosa-oscuro);
+}
+
+.pestana:hover {
+  color: var(--color-crema);
+  background-color: rgba(187, 85, 95, 0.2);
+  border-color: var(--color-rojo-claro);
+}
+
+.pestana-activa {
+  color: var(--color-crema);
+  background-image: var(--degradado-rojo);
+  border-color: transparent;
+  box-shadow: var(--sombra-brillo-rojo);
+}
+
+/* ---------- Paneles (una sección por pestaña) ---------- */
+.pestana-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-l);
+}
+
+.panel-titulo {
+  font-size: 2.5rem;
+  text-shadow: var(--sombra-texto);
+}
+
+.panel-titulo::after {
+  content: "";
+  display: block;
+  width: 4rem;
+  height: 0.25rem;
+  margin-top: 0.625rem;
+  background-image: linear-gradient(90deg, var(--color-rojo-claro), transparent);
+  border-radius: 0.25rem;
+  box-shadow: 0 0 1rem rgba(181, 5, 36, 0.8);
+}
+
+.panel-descripcion {
+  margin-top: 0.625rem;
+  color: var(--color-rosa);
+}
+
+.panel-vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espacio-m);
+  padding: var(--espacio-xl) var(--espacio-m);
+  text-align: center;
+  background-color: rgba(52, 2, 11, 0.6);
+  border: 1px dashed var(--color-rosa-oscuro);
+  border-radius: var(--radio-tarjeta);
+}
+
+.panel-texto {
+  max-width: 28rem;
+  color: var(--color-rosa);
+}
+
+/* ---------- Mis equipos: cuadrado para crear un equipo ---------- */
+.cuadricula-equipos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: var(--espacio-l);
+}
+
+.equipo-nuevo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-m);
+  width: 100%;
+  max-width: 16rem;
+  aspect-ratio: 1 / 1;
+  padding: var(--espacio-m);
+  font-family: var(--fuente-texto);
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--color-rosa);
+  background-color: rgba(52, 2, 11, 0.6);
+  border: 2px dashed var(--color-rosa-oscuro);
+  border-radius: var(--radio-tarjeta);
+  transition: color 0.3s, background-color 0.3s, border-color 0.3s, box-shadow 0.3s, transform 0.3s;
+}
+
+.equipo-nuevo:hover {
+  color: var(--color-crema);
+  background-color: rgba(103, 2, 20, 0.7);
+  border-color: var(--color-rojo-claro);
+  box-shadow: var(--sombra-brillo-rojo);
+  transform: translateY(-0.25rem);
+}
+
+.equipo-nuevo-icono {
+  width: 4rem;
+  height: 4rem;
+  padding: 0.75rem;
+  color: var(--color-crema);
+  background-image: var(--degradado-rojo);
+  border-radius: 50%;
+  box-shadow: var(--sombra-brillo-rojo);
+}
+
+/* ---------- Configuración ---------- */
+.config-cuadricula {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: var(--espacio-l);
+}
+
+.config-bloque {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-m);
+  padding: var(--espacio-l);
+  background-image: linear-gradient(180deg, var(--color-vino), var(--color-vino-oscuro));
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-tarjeta);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+.config-bloque-ancho {
+  grid-column: 1 / -1;
+}
+
+.config-bloque-peligro {
+  border-color: var(--color-rojo-claro);
+}
+
+.config-titulo {
+  font-size: 1.75rem;
+}
+
+.config-texto {
+  font-size: 0.95rem;
+  color: var(--color-rosa);
+}
+
+.config-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-m) var(--espacio-l);
+}
+
+.config-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.config-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 5rem;
+  height: 5rem;
+  overflow: hidden;
+  font-family: var(--fuente-titulos);
+  font-size: 2.75rem;
+  font-weight: 700;
+  color: var(--color-crema);
+  background-image: var(--degradado-rojo);
+  border: 3px solid var(--color-rosa-oscuro);
+  border-radius: 50%;
+}
+
+.config-banner-vista {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 7 / 2;
+  overflow: hidden;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-borde);
+}
+
+.config-formulario {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espacio-m);
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  width: 100%;
+}
+
+.campo-etiqueta {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-rosa);
+}
+
+.campo-entrada {
+  width: 100%;
+  min-height: 2.75rem;
+  padding-inline: 0.875rem;
+  font-family: var(--fuente-texto);
+  font-size: 0.95rem;
+  color: var(--color-crema);
+  background-color: var(--color-negro);
+  border: 1px solid var(--color-rosa-oscuro);
+  border-radius: var(--radio-borde);
+}
+
+.campo-entrada:focus-visible {
+  outline: 3px solid var(--color-crema);
+  outline-offset: 2px;
+}
+
+.campo-entrada:read-only {
+  color: var(--color-rosa);
+  background-color: rgba(1, 1, 1, 0.5);
+}
+
+/* El campo de archivo real se esconde: se usa el botón (label) que lo abre */
+.campo-archivo {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.campo-archivo:focus-visible + .boton {
+  outline: 3px solid var(--color-crema);
+  outline-offset: 3px;
+}
+
+.mensaje-config {
+  width: 100%;
+  padding: 0.625rem 0.875rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-crema);
+  border: 1px solid;
+  border-radius: var(--radio-borde);
+}
+
+.mensaje-error {
+  background-color: rgba(154, 3, 30, 0.35);
+  border-color: var(--color-rojo-claro);
+}
+
+.mensaje-exito {
+  background-color: rgba(221, 168, 159, 0.15);
+  border-color: var(--color-rosa);
+}
+
+.boton-peligro {
+  background-color: rgba(154, 3, 30, 0.35);
+  border-color: var(--color-rojo-claro);
+}
+
+.boton-peligro:hover {
+  background-color: var(--color-rojo);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .equipo-nuevo {
+    transition: none;
+  }
+
+  .equipo-nuevo:hover {
+    transform: none;
+  }
+}
+
+/* Hace que el atributo hidden oculte aunque el elemento tenga display: flex.
+   Los selectores más específicos aseguran que funcione sin importar el orden. */
+[hidden],
+[data-solo-visitante][hidden],
+[data-solo-sesion][hidden] {
+  display: none;
+}
