@@ -393,3 +393,7 @@
     width: 100%;
   }
 }
+
+.solicitud-organizador[hidden] {
+  display: none !important;
+}
