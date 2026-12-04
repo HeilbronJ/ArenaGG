@@ -188,23 +188,38 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    let solicitudes = [];
-    try {
-      const guardadas = JSON.parse(localStorage.getItem("solicitudesOrganizador"));
-      solicitudes = Array.isArray(guardadas) ? guardadas : [];
-      solicitudes.push({
-        nick: usuario.nick,
-        correo: usuario.correo,
-        mensaje,
-        fecha: new Date().toISOString(),
-        estado: "pendiente",
-      });
-      localStorage.setItem("solicitudesOrganizador", JSON.stringify(solicitudes));
-    } catch {
-      errorSolicitud.textContent = "No se pudo guardar la solicitud. Inténtalo nuevamente.";
-      errorSolicitud.hidden = false;
-      return;
-    }
+let solicitudes = [];
+
+try {
+  const guardadas = JSON.parse(localStorage.getItem("solicitudesOrganizador"));
+  solicitudes = Array.isArray(guardadas) ? guardadas : [];
+
+  const yaTieneSolicitud = solicitudes.some(
+    (solicitud) =>
+      solicitud.correo === usuario.correo &&
+      solicitud.estado === "pendiente"
+  );
+
+  if (yaTieneSolicitud) {
+    errorSolicitud.textContent = "Ya tienes una solicitud pendiente. Espera a que sea revisada.";
+    errorSolicitud.hidden = false;
+    return;
+  }
+
+  solicitudes.push({
+    nick: usuario.nick,
+    correo: usuario.correo,
+    mensaje,
+    fecha: new Date().toISOString(),
+    estado: "pendiente",
+  });
+
+  localStorage.setItem("solicitudesOrganizador", JSON.stringify(solicitudes));
+} catch {
+  errorSolicitud.textContent = "No se pudo guardar la solicitud. Inténtalo nuevamente.";
+  errorSolicitud.hidden = false;
+  return;
+}
 
     formularioSolicitud.hidden = true;
     confirmacionSolicitud.hidden = false;

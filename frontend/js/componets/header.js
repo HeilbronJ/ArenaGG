@@ -26,7 +26,23 @@ function abrirModal(id) {
 
 botonesAbrir.forEach((boton) => {
   boton.addEventListener("click", () => {
-    abrirModal(boton.dataset.modalOpen);
+    const idModal = boton.dataset.modalOpen;
+
+    if (idModal === "modal-solicitud-organizador") {
+      const usuario = obtenerUsuario();
+
+      if (!usuario) {
+        abrirModal("modal-login");
+        return;
+      }
+
+      if (usuario.rol !== "jugador") {
+        alert("Solo los jugadores pueden solicitar el rol de organizador.");
+        return;
+      }
+    }
+
+    abrirModal(idModal);
   });
 });
 
