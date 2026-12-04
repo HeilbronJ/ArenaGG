@@ -280,3 +280,120 @@
 [hidden] {
   display: none;
 }
+
+/* ---------- Solicitud del rol de organizador ---------- */
+.solicitud-organizador {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-bottom: var(--espacio-xl);
+  padding: 1.5rem;
+  background-color: rgba(52, 2, 11, 0.9);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-tarjeta);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+.solicitud-organizador-texto {
+  max-width: 55rem;
+}
+
+.solicitud-organizador-texto h2 {
+  margin-bottom: 0.5rem;
+  color: var(--color-crema);
+  font-family: var(--fuente-titulos);
+  font-size: clamp(1.8rem, 4vw, 2.5rem);
+}
+
+.solicitud-organizador-texto p {
+  color: var(--color-rosa);
+  line-height: 1.65;
+}
+
+.solicitud-organizador-boton {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.modal-solicitud-contenido {
+  max-width: 520px;
+}
+
+.formulario-modal textarea {
+  width: 100%;
+  min-height: 8rem;
+  padding: 12px 14px;
+  resize: vertical;
+  border: 1px solid var(--color-borde);
+  border-radius: 8px;
+  outline: none;
+  background: var(--color-negro);
+  color: var(--color-crema);
+  font-family: var(--fuente-texto);
+  line-height: 1.5;
+}
+
+.formulario-modal textarea:focus {
+  border-color: var(--color-rosa);
+  box-shadow: 0 0 0 2px rgba(221, 168, 159, 0.15);
+}
+
+.formulario-modal textarea::placeholder {
+  color: #a58d8d;
+}
+
+.formulario-modal input[readonly] {
+  color: var(--color-rosa);
+  cursor: not-allowed;
+}
+
+.solicitud-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.solicitud-confirmacion {
+  display: grid;
+  justify-items: center;
+  gap: 1.25rem;
+  color: var(--color-crema);
+  text-align: center;
+}
+
+.solicitud-confirmacion[hidden] {
+  display: none;
+}
+
+.solicitud-confirmacion p {
+  color: var(--color-rosa);
+  font-weight: 700;
+}
+
+@media (max-width: 700px) {
+  .solicitud-organizador {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .solicitud-organizador-boton {
+    width: 100%;
+    white-space: normal;
+  }
+}
+
+@media (max-width: 420px) {
+  .solicitud-acciones {
+    flex-direction: column-reverse;
+  }
+
+  .solicitud-acciones .boton {
+    width: 100%;
+  }
+}
+
+.solicitud-organizador[hidden] {
+  display: none !important;
+}
