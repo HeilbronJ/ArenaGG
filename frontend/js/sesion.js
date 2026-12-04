@@ -124,6 +124,7 @@ function cerrarSesion() {
 // ----- Cambios en la cuenta con la sesión iniciada -----
 
 // Cambia datos de la cuenta: nick, foto o banner. Devuelve { ok: true } o { ok: false, mensaje }.
+// Cambia datos de la cuenta: nick, foto o banner. Devuelve { ok: true } o { ok: false, mensaje }.
 function actualizarCuenta(cambios) {
   const usuario = obtenerUsuario();
   if (!usuario) return { ok: false, mensaje: "No hay una sesión iniciada." };

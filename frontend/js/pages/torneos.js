@@ -131,7 +131,9 @@ document.addEventListener("DOMContentLoaded", () => {
   function pintarTorneos(filtrados) {
     const total = filtrados.length;
     lista.replaceChildren(...filtrados.map(crearTarjeta));
-    contador.textContent = `${total} ${total === 1 ? "torneo" : "torneos"}`;
+    if (contador) {
+      contador.textContent = `${total} ${total === 1 ? "torneo" : "torneos"}`;
+    }
     mensajeVacio.hidden = total > 0;
   }
 
