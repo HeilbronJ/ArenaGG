@@ -82,7 +82,8 @@ document.addEventListener("DOMContentLoaded", () => {
   // Cambia la foto o el banner: valida el archivo, lo recorta y lo guarda en la cuenta.
   async function cambiarImagen(entrada, campo, ancho, alto, mensaje) {
     const archivo = entrada.files[0];
-    entrada.value = ""; // así se puede elegir la misma imagen otra vez
+    entrada.value = "";
+
     if (!archivo) return;
 
     if (!archivo.type.startsWith("image/")) {
@@ -93,7 +94,9 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       const imagen = await leerImagen(archivo, ancho, alto);
       const resultado = actualizarCuenta({ [campo]: imagen });
+
       if (resultado.ok) {
+        pintarVistasPrevias();
         mostrarMensaje(mensaje, "Imagen actualizada.", false);
       } else {
         mostrarMensaje(mensaje, resultado.mensaje, true);
@@ -106,7 +109,9 @@ document.addEventListener("DOMContentLoaded", () => {
   // Quita la foto o el banner (los deja vacíos).
   function quitarImagen(campo, mensaje) {
     const resultado = actualizarCuenta({ [campo]: "" });
+
     if (resultado.ok) {
+      pintarVistasPrevias();
       mostrarMensaje(mensaje, "Imagen eliminada.", false);
     } else {
       mostrarMensaje(mensaje, resultado.mensaje, true);

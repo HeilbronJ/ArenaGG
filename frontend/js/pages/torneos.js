@@ -119,7 +119,7 @@ document.addEventListener("DOMContentLoaded", () => {
     barra.value = torneo.equipos_inscritos;
 
     const enlace = tarjeta.querySelector(".torneo-enlace");
-    enlace.href = `torneo.html?id=${torneo.id}`;
+    enlace.href = `torneo_detalle.html?id=${torneo.id}`;
     if (estado !== "abierto") {
       enlace.classList.replace("boton-principal", "boton-secundario");
     }

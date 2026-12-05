@@ -127,32 +127,64 @@ function cerrarSesion() {
 // Cambia datos de la cuenta: nick, foto o banner. Devuelve { ok: true } o { ok: false, mensaje }.
 function actualizarCuenta(cambios) {
   const usuario = obtenerUsuario();
-  if (!usuario) return { ok: false, mensaje: "No hay una sesión iniciada." };
+
+  if (!usuario) {
+    return { ok: false, mensaje: "No hay una sesión iniciada." };
+  }
 
   const cuentas = leerCuentas();
-  const posicion = cuentas.findIndex((cuenta) => cuenta.correo === usuario.correo);
-  if (posicion === -1) return { ok: false, mensaje: "No se encontró la cuenta. Inicia sesión de nuevo." };
+
+  const posicion = cuentas.findIndex(
+    (cuenta) => cuenta.correo === usuario.correo
+  );
+
+  if (posicion === -1) {
+    return {
+      ok: false,
+      mensaje: "No se encontró la cuenta. Inicia sesión de nuevo."
+    };
+  }
 
   if (cambios.nick !== undefined) {
     const nick = cambios.nick.trim();
+
     if (nick.length === 0) {
-      return { ok: false, mensaje: "El nombre de usuario no puede estar vacío." };
+      return {
+        ok: false,
+        mensaje: "El nombre de usuario no puede estar vacío."
+      };
     }
+
     const repetido = cuentas.some(
-      (cuenta, lugar) => lugar !== posicion && cuenta.nick.toLowerCase() === nick.toLowerCase()
+      (cuenta, lugar) =>
+        lugar !== posicion &&
+        cuenta.nick.toLowerCase() === nick.toLowerCase()
     );
+
     if (repetido) {
-      return { ok: false, mensaje: "Ese nombre de usuario ya está en uso." };
+      return {
+        ok: false,
+        mensaje: "Ese nombre de usuario ya está en uso."
+      };
     }
-    cambios = { ...cambios, nick: nick };
+
+    cambios = { ...cambios, nick };
   }
 
-  cuentas[posicion] = { ...cuentas[posicion], ...cambios };
+  cuentas[posicion] = {
+    ...cuentas[posicion],
+    ...cambios
+  };
+
   if (!guardarCuentas(cuentas)) {
-    return { ok: false, mensaje: "No se pudo guardar. Prueba con una imagen más pequeña." };
+    return {
+      ok: false,
+      mensaje: "No se pudo guardar. Prueba con una imagen más pequeña."
+    };
   }
 
-  guardarUsuario({ nick: cuentas[posicion].nick, rol: cuentas[posicion].rol, correo: cuentas[posicion].correo });
+  guardarUsuario(cuentas[posicion]);
+
   return { ok: true };
 }
 
