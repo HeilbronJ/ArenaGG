@@ -5,6 +5,69 @@
 // SOLO PARA PRUEBAS: aquí la contraseña se guarda sin proteger. Con el backend,
 // las contraseñas se guardan cifradas (contrasena_hash) y nunca en el navegador.
 
+// Dirección del backend (la usan todas las páginas).
+const URL_API = "http://localhost:3000/api";
+
+// ----- Token de sesión (clave "token" en localStorage) -----
+function obtenerToken() {
+  try {
+    return localStorage.getItem("token");
+  } catch {
+    return null;
+  }
+}
+
+function guardarToken(token) {
+  try {
+    localStorage.setItem("token", token);
+  } catch {
+    // Sin almacenamiento disponible: la sesión no se guarda.
+  }
+}
+
+// Llama al backend. Si hay token, lo manda en la cabecera Authorization.
+// Devuelve siempre un objeto { ok, mensaje, ... }; nunca lanza error.
+async function llamarApi(ruta, { metodo = "GET", datos } = {}) {
+  const cabeceras = {};
+  const token = obtenerToken();
+  if (token) cabeceras.Authorization = `Bearer ${token}`;
+  if (datos !== undefined) cabeceras["Content-Type"] = "application/json";
+
+  try {
+    const respuesta = await fetch(`${URL_API}${ruta}`, {
+      method: metodo,
+      headers: cabeceras,
+      body: datos !== undefined ? JSON.stringify(datos) : undefined,
+    });
+    return await respuesta.json();
+  } catch {
+    return { ok: false, sinConexion: true, mensaje: "No se pudo conectar con el servidor." };
+  }
+}
+
+// Pregunta al backend quién es el dueño del token y actualiza el usuario guardado.
+// Si el token no sirve (venció, la cuenta se desactivó), cierra la sesión.
+async function sincronizarUsuario() {
+  if (!obtenerToken()) {
+    cerrarSesion();
+    return;
+  }
+
+  const resultado = await llamarApi("/yo");
+
+  if (resultado.ok) {
+    guardarUsuario({
+      nick: resultado.cuenta.nick,
+      rol: resultado.cuenta.rol,
+      correo: resultado.cuenta.correo,
+      foto: resultado.cuenta.foto || "",
+      banner: resultado.cuenta.banner || "",
+    });
+  } else if (!resultado.sinConexion) {
+    cerrarSesion();
+  }
+}
+
 const nombresRol = {
   jugador: "Jugador",
   organizador: "Organizador",
@@ -115,6 +178,7 @@ function guardarUsuario(usuario) {
 function cerrarSesion() {
   try {
     localStorage.removeItem("usuario");
+    localStorage.removeItem("token");
   } catch {
     // Sin almacenamiento disponible.
   }

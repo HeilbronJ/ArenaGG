@@ -1,3 +1,5 @@
+// Dirección del backend. Si cambias el puerto en el .env, cámbialo aquí también.
+
 const modales = document.querySelectorAll(".modal");
 const botonesAbrir = document.querySelectorAll("[data-modal-open]");
 const botonesCerrar = document.querySelectorAll("[data-modal-close]");
@@ -95,7 +97,7 @@ function irDespuesDeLogin() {
 }
 
 document.querySelectorAll(".formulario-modal").forEach((formulario) => {
-  formulario.addEventListener("submit", (evento) => {
+  formulario.addEventListener("submit", async (evento) => {
     evento.preventDefault();
     obtenerMensajeError(formulario).hidden = true;
 
@@ -108,13 +110,22 @@ document.querySelectorAll(".formulario-modal").forEach((formulario) => {
         mostrarError(formulario, "Las contraseñas no coinciden.");
         return;
       }
-      resultado = registrarCuenta({
-        nick: datos.get("nick"),
-        correo: datos.get("correo"),
-        contrasena: datos.get("contrasena"),
+      resultado = await llamarApi("/registro", {
+        metodo: "POST",
+        datos: {
+          nick: datos.get("nick"),
+          correo: datos.get("correo"),
+          contrasena: datos.get("contrasena"),
+        },
       });
     } else {
-      resultado = iniciarSesion(datos.get("correo"), datos.get("contrasena"));
+      resultado = await llamarApi("/login", {
+        metodo: "POST",
+        datos: {
+          correo: datos.get("correo"),
+          contrasena: datos.get("contrasena"),
+        },
+      });
     }
 
     if (!resultado.ok) {
@@ -122,10 +133,14 @@ document.querySelectorAll(".formulario-modal").forEach((formulario) => {
       return;
     }
 
+    // El token se guarda ANTES que el usuario, porque guardarUsuario avisa a toda la página.
+    guardarToken(resultado.token);
     guardarUsuario({
       nick: resultado.cuenta.nick,
       rol: resultado.cuenta.rol,
       correo: resultado.cuenta.correo,
+      foto: resultado.cuenta.foto || "",
+      banner: resultado.cuenta.banner || "",
     });
     irDespuesDeLogin();
   });

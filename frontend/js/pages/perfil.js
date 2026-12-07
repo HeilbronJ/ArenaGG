@@ -43,6 +43,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   pintarCabecera();
+  sincronizarUsuario();
 
   // Si la sesión cambia: sin sesión vuelve al inicio; con sesión se actualiza la cabecera
   // (por ejemplo, después de cambiar el nombre, la foto o el banner).
