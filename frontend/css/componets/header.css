@@ -277,6 +277,28 @@
   border: 2px solid var(--color-rosa-oscuro);
   border-radius: 50%;
   box-shadow: var(--sombra-boton);
+  overflow: hidden;
+}
+
+/* Imagen de perfil en el navbar */
+.usuario-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  display: block;
+}
+
+/* ===== Círculo de usuario: foto y efecto al pasar el mouse ===== */
+.usuario-foto {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.usuario-sesion:hover .usuario-avatar {
+  border-color: var(--color-rojo-claro);
+  box-shadow: var(--sombra-brillo-rojo);
 }
 
 .usuario-datos {

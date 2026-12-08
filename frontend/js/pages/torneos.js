@@ -3,28 +3,9 @@
 // Usa datos de ejemplo. Cuando exista el backend, solo cambia obtenerTorneos()
 // para pedir la lista con fetch; todo lo demás se queda igual.
 
-// Mismos campos que la tabla juegos de la base de datos.
-const juegos = [
-  { id: 1, clave: "valorant", nombre: "Valorant", imagen: "../img/valorant.jpg", tamano_equipo: 5, categoria: "FPS táctico" },
-  { id: 2, clave: "counter-strike-2", nombre: "Counter-Strike 2", imagen: "../img/cs.jpg", tamano_equipo: 5, categoria: "FPS táctico" },
-  { id: 3, clave: "league-of-legends", nombre: "League of Legends", imagen: "../img/lol.jpg", tamano_equipo: 5, categoria: "MOBA" },
-  { id: 4, clave: "rocket-league", nombre: "Rocket League", imagen: "../img/rl.jpg", tamano_equipo: 3, categoria: "Deportes" },
-  { id: 5, clave: "clash-royale", nombre: "Clash Royale", imagen: "../img/cr1.jpg", tamano_equipo: 1, categoria: "Estrategia" },
-  { id: 6, clave: "fortnite", nombre: "Fortnite", imagen: "../img/fornite.jpg", tamano_equipo: 4, categoria: "Battle royale" },
-  { id: 7, clave: "brawlhalla", nombre: "Brawlhalla", imagen: "../img/brawlhalla.jpg", tamano_equipo: 1, categoria: "Lucha" },
-];
-
-// Mismos campos que la tabla torneos (equipos_inscritos sale de contar las inscripciones).
-const torneos = [
-  { id: 1, juego_id: 1, nombre: "Copa Barrio", inicia_en: "2026-11-28", cupo_equipos: 16, equipos_inscritos: 8, estado: "abierto" },
-  { id: 2, juego_id: 2, nombre: "Clásico CS2", inicia_en: "2026-12-05", cupo_equipos: 16, equipos_inscritos: 16, estado: "abierto" },
-  { id: 3, juego_id: 3, nombre: "Liga Invocadores", inicia_en: "2026-11-10", cupo_equipos: 16, equipos_inscritos: 16, estado: "en_curso" },
-  { id: 4, juego_id: 4, nombre: "Copa Trío", inicia_en: "2026-12-12", cupo_equipos: 8, equipos_inscritos: 5, estado: "abierto" },
-  { id: 5, juego_id: 5, nombre: "Duelo de Reyes", inicia_en: "2026-11-22", cupo_equipos: 32, equipos_inscritos: 20, estado: "abierto" },
-  { id: 6, juego_id: 6, nombre: "Copa Escuadras", inicia_en: "2026-10-31", cupo_equipos: 16, equipos_inscritos: 16, estado: "finalizado" },
-  { id: 7, juego_id: 7, nombre: "Arena Brawl", inicia_en: "2026-12-19", cupo_equipos: 16, equipos_inscritos: 3, estado: "abierto" },
-  { id: 8, juego_id: 1, nombre: "Noche Táctica", inicia_en: "2026-11-05", cupo_equipos: 8, equipos_inscritos: 8, estado: "en_curso" },
-];
+// Los datos vienen del backend (GET /api/juegos y GET /api/torneos).
+let juegos = [];
+let torneos = [];
 
 // Todo el código de la página espera a que el HTML esté cargado.
 document.addEventListener("DOMContentLoaded", () => {
@@ -57,9 +38,19 @@ document.addEventListener("DOMContentLoaded", () => {
     finalizado: "Finalizado",
   };
 
-  // Cambiar solo esta función cuando haya backend.
-  function obtenerTorneos() {
-    return torneos;
+  // Pide los juegos y los torneos al backend.
+  async function cargarDatos() {
+    const [respuestaJuegos, respuestaTorneos] = await Promise.all([
+      fetch(`${URL_API}/juegos`),
+      fetch(`${URL_API}/torneos`),
+    ]);
+
+    if (!respuestaJuegos.ok || !respuestaTorneos.ok) {
+      throw new Error("El servidor respondió con un error.");
+    }
+
+    juegos = await respuestaJuegos.json();
+    torneos = await respuestaTorneos.json();
   }
 
   // Busca un juego por su id (cada torneo guarda solo el juego_id).
@@ -67,9 +58,9 @@ document.addEventListener("DOMContentLoaded", () => {
     return juegos.find((juego) => juego.id === id);
   }
 
-  // El modo no se guarda: se deduce del tamaño del equipo (1 jugador = individual).
-  function modoDelJuego(juego) {
-    return juego.tamano_equipo === 1 ? "individual" : "equipo";
+  // El modo viene de la modalidad del torneo.
+  function modoDelTorneo(torneo) {
+    return torneo.modalidad === "equipos" ? "equipo" : "individual";
   }
 
   // "Lleno" no se guarda en la base de datos: se calcula con inscritos y cupo.
@@ -96,12 +87,12 @@ document.addEventListener("DOMContentLoaded", () => {
   function crearTarjeta(torneo) {
     const juego = buscarJuego(torneo.juego_id);
     const estado = estadoVisible(torneo);
-    const unidad = juego.tamano_equipo === 1 ? "jugadores" : "equipos";
+    const unidad = torneo.tamano_equipo === 1 ? "jugadores" : "equipos";
     const libres = torneo.cupo_equipos - torneo.equipos_inscritos;
     const tarjeta = plantilla.content.cloneNode(true);
 
     const imagen = tarjeta.querySelector(".torneo-imagen");
-    imagen.src = juego.imagen;
+    imagen.src = `../img/${juego.imagen}`;
     imagen.alt = `Portada de ${juego.nombre}`;
 
     const insignia = tarjeta.querySelector(".torneo-estado");
@@ -114,7 +105,7 @@ document.addEventListener("DOMContentLoaded", () => {
     tarjeta.querySelector(".torneo-nombre").textContent = torneo.nombre;
     tarjeta.querySelector(".torneo-fecha").textContent = `${prefijoFecha} el ${formatearFecha(torneo.inicia_en)}`;
     tarjeta.querySelector(".torneo-formato").textContent =
-      juego.tamano_equipo === 1 ? "1 contra 1" : `Equipos de ${juego.tamano_equipo}`;
+      torneo.tamano_equipo === 1 ? "1 contra 1" : `Equipos de ${torneo.tamano_equipo}`;
     tarjeta.querySelector(".torneo-cupo-texto").textContent =
       `${torneo.equipos_inscritos} de ${torneo.cupo_equipos} ${unidad}`;
     tarjeta.querySelector(".torneo-cupo-libres").textContent =
@@ -125,7 +116,7 @@ document.addEventListener("DOMContentLoaded", () => {
     barra.value = torneo.equipos_inscritos;
 
     const enlace = tarjeta.querySelector(".torneo-enlace");
-    enlace.href = `torneo.html?id=${torneo.id}`;
+    enlace.href = `torneo_detalle.html?id=${torneo.id}`;
     if (estado !== "abierto") {
       enlace.classList.replace("boton-principal", "boton-secundario");
     }
@@ -137,7 +128,9 @@ document.addEventListener("DOMContentLoaded", () => {
   function pintarTorneos(filtrados) {
     const total = filtrados.length;
     lista.replaceChildren(...filtrados.map(crearTarjeta));
-    contador.textContent = `${total} ${total === 1 ? "torneo" : "torneos"}`;
+    if (contador) {
+      contador.textContent = `${total} ${total === 1 ? "torneo" : "torneos"}`;
+    }
     mensajeVacio.hidden = total > 0;
   }
 
@@ -148,11 +141,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const estadoElegido = selectorEstado.value;
     const modoElegido = selectorModo.value;
 
-    const filtrados = obtenerTorneos()
+    const filtrados = torneos
       .filter((torneo) => juegoElegido === "todos" || String(torneo.juego_id) === juegoElegido)
       .filter((torneo) => estadoElegido === "todos" || estadoVisible(torneo) === estadoElegido)
       .filter((torneo) => categoriaElegida === "todos" || buscarJuego(torneo.juego_id).categoria === categoriaElegida)
-      .filter((torneo) => modoElegido === "todos" || modoDelJuego(buscarJuego(torneo.juego_id)) === modoElegido)
+      .filter((torneo) => modoElegido === "todos" || modoDelTorneo(torneo) === modoElegido)
       .sort((a, b) => a.inicia_en.localeCompare(b.inicia_en));
 
     pintarTorneos(filtrados);
@@ -241,24 +234,6 @@ try {
 
   // ----- Preparar la página -----
 
-  // Llenar el selector de juegos con la lista de juegos.
-  juegos.forEach((juego) => {
-    agregarOpcion(selectorJuego, String(juego.id), juego.nombre);
-  });
-
-  // Llenar el selector de categorías sin repetir ninguna (Set quita los repetidos).
-  const categorias = [...new Set(juegos.map((juego) => juego.categoria))];
-  categorias.forEach((categoria) => {
-    agregarOpcion(selectorCategoria, categoria, categoria);
-  });
-
-  // Si viene de la portada con ?juego=valorant, el filtro arranca en ese juego.
-  const juegoPedido = new URLSearchParams(window.location.search).get("juego");
-  const juegoInicial = juegos.find((juego) => juego.clave === juegoPedido);
-  if (juegoInicial) {
-    selectorJuego.value = String(juegoInicial.id);
-  }
-
   // Cada vez que cambia cualquier filtro, se vuelven a filtrar los torneos.
   selectores.forEach((selector) => {
     selector.addEventListener("change", aplicarFiltros);
@@ -274,6 +249,35 @@ try {
 
   document.addEventListener("sesion-cambiada", actualizarSaludo);
 
+  // Pide los datos al backend y, cuando llegan, llena los selectores y dibuja las tarjetas.
+  async function iniciar() {
+    try {
+      await cargarDatos();
+    } catch {
+      mensajeVacio.querySelector("p").textContent = "No se pudieron cargar los torneos. Intenta de nuevo más tarde.";
+      mensajeVacio.hidden = false;
+      return;
+    }
+
+    juegos.forEach((juego) => {
+      agregarOpcion(selectorJuego, String(juego.id), juego.nombre);
+    });
+
+    const categorias = [...new Set(juegos.map((juego) => juego.categoria))];
+    categorias.forEach((categoria) => {
+      agregarOpcion(selectorCategoria, categoria, categoria);
+    });
+
+    // Si viene de la portada con ?juego=valorant, el filtro arranca en ese juego.
+    const juegoPedido = new URLSearchParams(window.location.search).get("juego");
+    const juegoInicial = juegos.find((juego) => juego.clave === juegoPedido);
+    if (juegoInicial) {
+      selectorJuego.value = String(juegoInicial.id);
+    }
+
+    aplicarFiltros();
+  }
+
   actualizarSaludo();
-  aplicarFiltros();
+  iniciar();
 });
