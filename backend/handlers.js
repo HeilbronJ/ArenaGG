@@ -1,6 +1,22 @@
 const pool = require("./database/conexion");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const fs = require("fs");
+const path = require("path");
+const { CARPETA_SUBIDAS } = require("./subidas");
+
+const URL_BASE = process.env.URL_BASE || "http://localhost:3000";
+
+// En la BD se guarda "/uploads/archivo.jpg"; al frontend se le entrega la dirección completa.
+function urlPublica(ruta) {
+  return ruta ? `${URL_BASE}${ruta}` : null;
+}
+
+// Borra del disco una imagen subida antes (si no existe, no pasa nada).
+function borrarArchivoSubido(ruta) {
+  if (!ruta || !ruta.startsWith("/uploads/")) return;
+  fs.unlink(path.join(CARPETA_SUBIDAS, path.basename(ruta)), () => {});
+}
 
 function crearToken(id) {
   return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: "7d" });
@@ -99,8 +115,8 @@ async function iniciarSesion(req, res) {
         nick: usuario.nombre_usuario,
         correo: usuario.correo,
         rol: usuario.rol,
-        foto: usuario.foto_url,
-        banner: usuario.banner_url,
+        foto: urlPublica(usuario.foto_url),
+        banner: urlPublica(usuario.banner_url),
       },
     });
   } catch (error) {
@@ -130,8 +146,8 @@ async function obtenerMiCuenta(req, res) {
         nick: usuario.nombre_usuario,
         correo: usuario.correo,
         rol: usuario.rol,
-        foto: usuario.foto_url,
-        banner: usuario.banner_url,
+        foto: urlPublica(usuario.foto_url),
+        banner: urlPublica(usuario.banner_url),
       },
     });
   } catch (error) {
@@ -183,4 +199,211 @@ async function obtenerTorneos(req, res) {
   }
 }
 
-module.exports = { obtenerRoles, registrarUsuario, iniciarSesion, obtenerMiCuenta, obtenerJuegos, obtenerTorneos };
+async function actualizarMiCuenta(req, res) {
+  try {
+    const nick = (req.body.nick || "").trim();
+
+    if (nick.length === 0) {
+      return res.status(400).json({ ok: false, mensaje: "El nombre de usuario no puede estar vacío." });
+    }
+    if (nick.length > 30) {
+      return res.status(400).json({ ok: false, mensaje: "El nombre de usuario no puede pasar de 30 caracteres." });
+    }
+
+    // La cuenta que hace la petición: sale del token, nunca del cuerpo de la petición.
+    const [filas] = await pool.query(
+      `SELECT u.correo, u.foto_url, u.banner_url, u.activo, r.nombre AS rol
+       FROM usuarios u
+       JOIN roles r ON r.id = u.rol_id
+       WHERE u.id = ?`,
+      [req.usuario.id]
+    );
+    const actual = filas[0];
+    if (!actual || !actual.activo) {
+      return res.status(403).json({ ok: false, mensaje: "Esta cuenta no está disponible." });
+    }
+
+    // Otro usuario (no yo) con el mismo nombre.
+    const [repetidos] = await pool.query(
+      "SELECT id FROM usuarios WHERE nombre_usuario = ? AND id <> ?",
+      [nick, req.usuario.id]
+    );
+    if (repetidos.length > 0) {
+      return res.status(409).json({ ok: false, mensaje: "Ese nombre de usuario ya está en uso." });
+    }
+
+    await pool.query("UPDATE usuarios SET nombre_usuario = ? WHERE id = ?", [nick, req.usuario.id]);
+
+    res.json({
+      ok: true,
+      cuenta: {
+        nick,
+        correo: actual.correo,
+        rol: actual.rol,
+        foto: urlPublica(actual.foto_url),
+        banner: urlPublica(actual.banner_url),
+      },
+    });
+  } catch (error) {
+    // Por si dos personas eligen el mismo nombre en el mismo instante.
+    if (error.code === "ER_DUP_ENTRY") {
+      return res.status(409).json({ ok: false, mensaje: "Ese nombre de usuario ya está en uso." });
+    }
+    console.error("Error al actualizar la cuenta:", error.message);
+    res.status(500).json({ ok: false, mensaje: "Error en el servidor." });
+  }
+}
+
+async function cambiarMiContrasena(req, res) {
+  try {
+    const { actual, nueva } = req.body;
+
+    if (typeof actual !== "string" || typeof nueva !== "string" || !actual || !nueva) {
+      return res.status(400).json({ ok: false, mensaje: "Faltan datos." });
+    }
+    if (nueva.length < 8) {
+      return res.status(400).json({ ok: false, mensaje: "La nueva contraseña debe tener 8 o más caracteres." });
+    }
+    if (nueva.length > 72) {
+      return res.status(400).json({ ok: false, mensaje: "La nueva contraseña no puede pasar de 72 caracteres." });
+    }
+
+    const [filas] = await pool.query(
+      "SELECT contrasena_hash, activo FROM usuarios WHERE id = ?",
+      [req.usuario.id]
+    );
+    const usuario = filas[0];
+    if (!usuario || !usuario.activo) {
+      return res.status(403).json({ ok: false, mensaje: "Esta cuenta no está disponible." });
+    }
+
+    const coincide = await bcrypt.compare(actual, usuario.contrasena_hash);
+    if (!coincide) {
+      // Es 400 y no 401 a propósito: un 401 cerraría la sesión del usuario en el frontend.
+      return res.status(400).json({ ok: false, mensaje: "La contraseña actual no es correcta." });
+    }
+
+    const hash = await bcrypt.hash(nueva, 10);
+    await pool.query("UPDATE usuarios SET contrasena_hash = ? WHERE id = ?", [hash, req.usuario.id]);
+
+    res.json({ ok: true });
+  } catch (error) {
+    console.error("Error al cambiar la contraseña:", error.message);
+    res.status(500).json({ ok: false, mensaje: "Error en el servidor." });
+  }
+}
+
+// Busca la cuenta completa de quien hace la petición.
+async function leerCuentaCompleta(id) {
+  const [filas] = await pool.query(
+    `SELECT u.nombre_usuario, u.correo, u.foto_url, u.banner_url, u.activo, r.nombre AS rol
+     FROM usuarios u
+     JOIN roles r ON r.id = u.rol_id
+     WHERE u.id = ?`,
+    [id]
+  );
+  return filas[0];
+}
+
+function armarCuenta(usuario) {
+  return {
+    nick: usuario.nombre_usuario,
+    correo: usuario.correo,
+    rol: usuario.rol,
+    foto: urlPublica(usuario.foto_url),
+    banner: urlPublica(usuario.banner_url),
+  };
+}
+
+// Crea el manejador que cambia la foto ("foto_url") o el banner ("banner_url").
+// El nombre de la columna lo fijamos nosotros, nunca viene del usuario.
+function crearCambioDeImagen(columna) {
+  return async (req, res) => {
+    const archivoNuevo = req.file ? `/uploads/${req.file.filename}` : null;
+    try {
+      if (!archivoNuevo) {
+        return res.status(400).json({ ok: false, mensaje: "Debes enviar una imagen JPG, PNG o WebP." });
+      }
+
+      const usuario = await leerCuentaCompleta(req.usuario.id);
+      if (!usuario || !usuario.activo) {
+        borrarArchivoSubido(archivoNuevo);
+        return res.status(403).json({ ok: false, mensaje: "Esta cuenta no está disponible." });
+      }
+
+      const anterior = usuario[columna];
+      await pool.query(`UPDATE usuarios SET ${columna} = ? WHERE id = ?`, [archivoNuevo, req.usuario.id]);
+      borrarArchivoSubido(anterior);
+
+      usuario[columna] = archivoNuevo;
+      res.json({ ok: true, cuenta: armarCuenta(usuario) });
+    } catch (error) {
+      borrarArchivoSubido(archivoNuevo);
+      console.error("Error al cambiar la imagen:", error.message);
+      res.status(500).json({ ok: false, mensaje: "Error en el servidor." });
+    }
+  };
+}
+
+// Crea el manejador que quita la foto o el banner (los deja en NULL).
+function crearQuitarImagen(columna) {
+  return async (req, res) => {
+    try {
+      const usuario = await leerCuentaCompleta(req.usuario.id);
+      if (!usuario || !usuario.activo) {
+        return res.status(403).json({ ok: false, mensaje: "Esta cuenta no está disponible." });
+      }
+
+      await pool.query(`UPDATE usuarios SET ${columna} = NULL WHERE id = ?`, [req.usuario.id]);
+      borrarArchivoSubido(usuario[columna]);
+
+      usuario[columna] = null;
+      res.json({ ok: true, cuenta: armarCuenta(usuario) });
+    } catch (error) {
+      console.error("Error al quitar la imagen:", error.message);
+      res.status(500).json({ ok: false, mensaje: "Error en el servidor." });
+    }
+  };
+}
+
+const subirFoto = crearCambioDeImagen("foto_url");
+const subirBanner = crearCambioDeImagen("banner_url");
+const quitarFoto = crearQuitarImagen("foto_url");
+const quitarBanner = crearQuitarImagen("banner_url");
+
+async function desactivarMiCuenta(req, res) {
+  try {
+    const usuario = await leerCuentaCompleta(req.usuario.id);
+    if (!usuario || !usuario.activo) {
+      return res.status(403).json({ ok: false, mensaje: "Esta cuenta no está disponible." });
+    }
+
+    // Evita quedarse sin administradores: el último admin activo no puede desactivarse.
+    if (usuario.rol === "admin") {
+      const [admins] = await pool.query(
+        `SELECT COUNT(*) AS total
+         FROM usuarios u
+         JOIN roles r ON r.id = u.rol_id
+         WHERE r.nombre = 'admin' AND u.activo = 1`
+      );
+      if (admins[0].total <= 1) {
+        return res.status(400).json({
+          ok: false,
+          mensaje: "Eres el único administrador activo. Asigna otro administrador antes de desactivar tu cuenta.",
+        });
+      }
+    }
+
+    await pool.query("UPDATE usuarios SET activo = 0 WHERE id = ?", [req.usuario.id]);
+    res.json({ ok: true });
+  } catch (error) {
+    console.error("Error al desactivar la cuenta:", error.message);
+    res.status(500).json({ ok: false, mensaje: "Error en el servidor." });
+  }
+}
+
+module.exports = { 
+  obtenerRoles, registrarUsuario, iniciarSesion, obtenerMiCuenta, obtenerJuegos, 
+  obtenerTorneos, actualizarMiCuenta, cambiarMiContrasena, subirFoto, quitarFoto,
+  subirBanner, quitarBanner, desactivarMiCuenta 
+};
