@@ -469,8 +469,93 @@ async function obtenerMiSolicitud(req, res) {
   }
 }
 
+async function crearEquipo(req, res) {
+  try {
+    const nombre = typeof req.body.nombre === "string" ? req.body.nombre.trim() : "";
+
+    if (nombre.length < 3 || nombre.length > 50) {
+      return res.status(400).json({ ok: false, mensaje: "El nombre del equipo debe tener entre 3 y 50 caracteres." });
+    }
+
+    const usuario = await leerCuentaCompleta(req.usuario.id);
+    if (!usuario || !usuario.activo) {
+      return res.status(403).json({ ok: false, mensaje: "Esta cuenta no está disponible." });
+    }
+    if (usuario.rol !== "jugador") {
+      return res.status(403).json({ ok: false, mensaje: "Solo las cuentas de jugador pueden crear equipos." });
+    }
+
+    const [repetidos] = await pool.query("SELECT id FROM equipos WHERE nombre = ?", [nombre]);
+    if (repetidos.length > 0) {
+      return res.status(409).json({ ok: false, mensaje: "Ese nombre de equipo ya está en uso." });
+    }
+
+    // Transacción: se guardan el equipo y su líder, o no se guarda nada.
+    const conexion = await pool.getConnection();
+    let idEquipo;
+    try {
+      await conexion.beginTransaction();
+      const [resultado] = await conexion.query("INSERT INTO equipos (nombre) VALUES (?)", [nombre]);
+      idEquipo = resultado.insertId;
+      await conexion.query(
+        "INSERT INTO equipo_miembros (equipo_id, usuario_id, es_lider) VALUES (?, ?, 1)",
+        [idEquipo, req.usuario.id]
+      );
+      await conexion.commit();
+    } catch (error) {
+      await conexion.rollback();
+      throw error;
+    } finally {
+      conexion.release();
+    }
+
+    res.status(201).json({
+      ok: true,
+      equipo: { id: idEquipo, nombre, logo: null, banner: null, es_lider: true, miembros: 1 },
+    });
+  } catch (error) {
+    // Dos personas eligiendo el mismo nombre en el mismo instante: el UNIQUE de la tabla lo detiene.
+    if (error.code === "ER_DUP_ENTRY") {
+      return res.status(409).json({ ok: false, mensaje: "Ese nombre de equipo ya está en uso." });
+    }
+    console.error("Error al crear el equipo:", error.message);
+    res.status(500).json({ ok: false, mensaje: "Error en el servidor." });
+  }
+}
+
+// Los equipos en los que estoy como miembro activo (primero los que lidero).
+async function obtenerMisEquipos(req, res) {
+  try {
+    const [equipos] = await pool.query(
+      `SELECT e.id, e.nombre, e.logo_url, e.banner_url, em.es_lider,
+              (SELECT COUNT(*) FROM equipo_miembros m WHERE m.equipo_id = e.id AND m.activo = 1) AS miembros
+       FROM equipo_miembros em
+       JOIN equipos e ON e.id = em.equipo_id
+       WHERE em.usuario_id = ? AND em.activo = 1 AND e.activo = 1
+       ORDER BY em.es_lider DESC, em.unido_en DESC`,
+      [req.usuario.id]
+    );
+
+    res.json({
+      ok: true,
+      equipos: equipos.map((e) => ({
+        id: e.id,
+        nombre: e.nombre,
+        logo: urlPublica(e.logo_url),
+        banner: urlPublica(e.banner_url),
+        es_lider: Boolean(e.es_lider),
+        miembros: e.miembros,
+      })),
+    });
+  } catch (error) {
+    console.error("Error al consultar los equipos:", error.message);
+    res.status(500).json({ ok: false, mensaje: "Error en el servidor." });
+  }
+}
+
 module.exports = { 
   obtenerRoles, registrarUsuario, iniciarSesion, obtenerMiCuenta, obtenerJuegos, 
   obtenerTorneos, actualizarMiCuenta, cambiarMiContrasena, subirFoto, quitarFoto,
-  subirBanner, quitarBanner, desactivarMiCuenta,crearSolicitudOrganizador, obtenerMiSolicitud
+  subirBanner, quitarBanner, desactivarMiCuenta,crearSolicitudOrganizador, obtenerMiSolicitud,
+  crearEquipo, obtenerMisEquipos
 };

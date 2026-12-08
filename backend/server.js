@@ -29,6 +29,8 @@ app.delete("/api/yo/banner", verificarToken, handlers.quitarBanner);
 app.delete("/api/yo", verificarToken, handlers.desactivarMiCuenta);
 app.post("/api/yo/solicitud-organizador", verificarToken, handlers.crearSolicitudOrganizador);
 app.get("/api/yo/solicitud-organizador", verificarToken, handlers.obtenerMiSolicitud);
+app.post("/api/equipos", verificarToken, handlers.crearEquipo);
+app.get("/api/yo/equipos", verificarToken, handlers.obtenerMisEquipos);
 
 const PUERTO = process.env.PORT || 3000;
 app.listen(PUERTO, () => {
