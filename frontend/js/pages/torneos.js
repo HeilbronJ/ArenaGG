@@ -161,8 +161,8 @@ document.addEventListener("DOMContentLoaded", () => {
     if (puedeSolicitar) nombreSolicitud.value = usuario.nick;
   }
 
-  // En esta versión sin backend, la solicitud se conserva en localStorage para pruebas.
-  formularioSolicitud.addEventListener("submit", (evento) => {
+  // solicitud en el formulario
+  formularioSolicitud.addEventListener("submit", async (evento) => {
     evento.preventDefault();
     errorSolicitud.hidden = true;
 
@@ -181,38 +181,22 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-let solicitudes = [];
+    // Bloquea el botón mientras se envía, para que un doble clic no mande dos solicitudes.
+    const botonEnviar = formularioSolicitud.querySelector('[type="submit"]');
+    botonEnviar.disabled = true;
 
-try {
-  const guardadas = JSON.parse(localStorage.getItem("solicitudesOrganizador"));
-  solicitudes = Array.isArray(guardadas) ? guardadas : [];
+    const resultado = await llamarApi("/yo/solicitud-organizador", {
+      metodo: "POST",
+      datos: { mensaje },
+    });
 
-  const yaTieneSolicitud = solicitudes.some(
-    (solicitud) =>
-      solicitud.correo === usuario.correo &&
-      solicitud.estado === "pendiente"
-  );
+    botonEnviar.disabled = false;
 
-  if (yaTieneSolicitud) {
-    errorSolicitud.textContent = "Ya tienes una solicitud pendiente. Espera a que sea revisada.";
-    errorSolicitud.hidden = false;
-    return;
-  }
-
-  solicitudes.push({
-    nick: usuario.nick,
-    correo: usuario.correo,
-    mensaje,
-    fecha: new Date().toISOString(),
-    estado: "pendiente",
-  });
-
-  localStorage.setItem("solicitudesOrganizador", JSON.stringify(solicitudes));
-} catch {
-  errorSolicitud.textContent = "No se pudo guardar la solicitud. Inténtalo nuevamente.";
-  errorSolicitud.hidden = false;
-  return;
-}
+    if (!resultado.ok) {
+      errorSolicitud.textContent = resultado.mensaje;
+      errorSolicitud.hidden = false;
+      return;
+    }
 
     formularioSolicitud.hidden = true;
     confirmacionSolicitud.hidden = false;

@@ -112,7 +112,7 @@ function irDespuesDeLogin() {
   window.location.assign(direccion.toString());
 }
 
-document.querySelectorAll(".formulario-modal").forEach((formulario) => {
+document.querySelectorAll("#modal-login .formulario-modal, #modal-registro .formulario-modal").forEach((formulario) => {
   formulario.addEventListener("submit", async (evento) => {
     evento.preventDefault();
     obtenerMensajeError(formulario).hidden = true;

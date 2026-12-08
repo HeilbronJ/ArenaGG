@@ -402,8 +402,75 @@ async function desactivarMiCuenta(req, res) {
   }
 }
 
+async function crearSolicitudOrganizador(req, res) {
+  const MENSAJE_PENDIENTE = "Ya tienes una solicitud pendiente. Espera a que sea revisada.";
+
+  try {
+    const mensaje = typeof req.body.mensaje === "string" ? req.body.mensaje.trim() : "";
+
+    if (!mensaje) {
+      return res.status(400).json({ ok: false, mensaje: "Escribe un mensaje para explicar tu solicitud." });
+    }
+    if (mensaje.length > 1000) {
+      return res.status(400).json({ ok: false, mensaje: "El mensaje no puede pasar de 1000 caracteres." });
+    }
+
+    const usuario = await leerCuentaCompleta(req.usuario.id);
+    if (!usuario || !usuario.activo) {
+      return res.status(403).json({ ok: false, mensaje: "Esta cuenta no está disponible." });
+    }
+    // Es 403 y no 401 a propósito: un 401 cerraría la sesión en el frontend.
+    if (usuario.rol !== "jugador") {
+      return res.status(403).json({ ok: false, mensaje: "Solo las cuentas de jugador pueden solicitar el rol de organizador." });
+    }
+
+    const [pendientes] = await pool.query(
+      "SELECT id FROM solicitudes_organizador WHERE usuario_id = ? AND estado = 'pendiente'",
+      [req.usuario.id]
+    );
+    if (pendientes.length > 0) {
+      return res.status(409).json({ ok: false, mensaje: MENSAJE_PENDIENTE });
+    }
+
+    await pool.query(
+      "INSERT INTO solicitudes_organizador (usuario_id, mensaje) VALUES (?, ?)",
+      [req.usuario.id, mensaje]
+    );
+
+    res.status(201).json({ ok: true, solicitud: { estado: "pendiente", mensaje } });
+  } catch (error) {
+    // Dos envíos en el mismo instante: el UNIQUE de la tabla es la última barrera.
+    if (error.code === "ER_DUP_ENTRY") {
+      return res.status(409).json({ ok: false, mensaje: MENSAJE_PENDIENTE });
+    }
+    console.error("Error al crear la solicitud:", error.message);
+    res.status(500).json({ ok: false, mensaje: "Error en el servidor." });
+  }
+}
+
+// Devuelve la solicitud más reciente de quien pregunta (o null si nunca ha pedido el rol).
+async function obtenerMiSolicitud(req, res) {
+  try {
+    const [filas] = await pool.query(
+      `SELECT id, mensaje, estado, respuesta,
+              DATE_FORMAT(creada_en, '%Y-%m-%d %H:%i:%s') AS creada_en,
+              DATE_FORMAT(revisada_en, '%Y-%m-%d %H:%i:%s') AS revisada_en
+       FROM solicitudes_organizador
+       WHERE usuario_id = ?
+       ORDER BY id DESC
+       LIMIT 1`,
+      [req.usuario.id]
+    );
+
+    res.json({ ok: true, solicitud: filas[0] || null });
+  } catch (error) {
+    console.error("Error al consultar la solicitud:", error.message);
+    res.status(500).json({ ok: false, mensaje: "Error en el servidor." });
+  }
+}
+
 module.exports = { 
   obtenerRoles, registrarUsuario, iniciarSesion, obtenerMiCuenta, obtenerJuegos, 
   obtenerTorneos, actualizarMiCuenta, cambiarMiContrasena, subirFoto, quitarFoto,
-  subirBanner, quitarBanner, desactivarMiCuenta 
+  subirBanner, quitarBanner, desactivarMiCuenta,crearSolicitudOrganizador, obtenerMiSolicitud
 };

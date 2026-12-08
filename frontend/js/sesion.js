@@ -125,6 +125,7 @@ function cerrarSesion() {
 // Limpieza única: borra las cuentas de la etapa anterior (guardaban contraseñas visibles).
 try {
   localStorage.removeItem("cuentas");
+  localStorage.removeItem("solicitudesOrganizador");
 } catch {
   // Sin almacenamiento disponible.
 }
