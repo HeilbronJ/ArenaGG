@@ -155,6 +155,26 @@ CREATE TABLE notificaciones (
   FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
 );
 
+-- ---------- SOLICITUDES PARA EL RANGO ORGANIZADOR ----------
+CREATE TABLE solicitudes_organizador (
+  id            INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+  usuario_id    INT UNSIGNED NOT NULL,            -- quien pide el rol
+  mensaje       VARCHAR(1000) NOT NULL,           -- por qué lo pide
+  estado        ENUM('pendiente','aprobada','rechazada') NOT NULL DEFAULT 'pendiente',
+  creada_en     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  revisada_por  INT UNSIGNED NULL,                -- admin que la resolvió
+  revisada_en   DATETIME NULL,
+  respuesta     VARCHAR(255) NULL,                -- nota del admin (por ejemplo, el motivo de un rechazo)
+
+  -- Truco: vale el id del usuario SOLO mientras la solicitud está pendiente (si no, NULL).
+  -- Con UNIQUE, la BD impide dos solicitudes pendientes del mismo usuario.
+  pendiente_de  INT UNSIGNED GENERATED ALWAYS AS (IF(estado = 'pendiente', usuario_id, NULL)) VIRTUAL,
+  UNIQUE (pendiente_de),
+
+  FOREIGN KEY (usuario_id)   REFERENCES usuarios(id),
+  FOREIGN KEY (revisada_por) REFERENCES usuarios(id)
+);
+
 -- ---------- SISTEMA DE MONEDAS ----------
 -- Libro de movimientos: cantidad positiva = gana, negativa = gasta.
 CREATE TABLE monedas_movimientos (
@@ -198,3 +218,4 @@ CREATE INDEX idx_inscr_torneo    ON inscripciones (torneo_id, activo);
 CREATE INDEX idx_partidos_torneo ON partidos (torneo_id, fecha_hora);
 CREATE INDEX idx_monedas_usuario ON monedas_movimientos (usuario_id, creado_en);
 CREATE INDEX idx_invitaciones_invitado ON equipo_invitaciones (invitado_id, estado);
+CREATE INDEX idx_solicitudes_estado ON solicitudes_organizador (estado, creada_en);
