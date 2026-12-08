@@ -10,6 +10,9 @@ venv/
 # Node
 node_modules/
 
+# Imagenes
+uploads/
+
 # Editor y sistema
 .vscode/
 .idea/

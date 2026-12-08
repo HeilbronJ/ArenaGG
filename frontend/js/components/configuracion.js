@@ -2,7 +2,7 @@
 // Sección "Configuración" del perfil: foto, banner, datos de la cuenta, contraseña,
 // cerrar sesión y eliminar cuenta. Necesita sesion.js, encabezado.js y perfil.js cargados antes.
 
-// Lee una imagen, la recorta al tamaño pedido (como "cover") y la devuelve como texto
+// Lee una imagen, la recorta al tamaño pedido (como "cover") y la devuelve como archivo (Blob) listo para enviar al servidor
 // (data URL) listo para guardar en la memoria del navegador.
 function leerImagen(archivo, ancho, alto) {
   return new Promise((resolver, rechazar) => {
@@ -25,7 +25,11 @@ function leerImagen(archivo, ancho, alto) {
         contexto.fillRect(0, 0, ancho, alto);
         contexto.drawImage(imagen, (ancho - anchoFinal) / 2, (alto - altoFinal) / 2, anchoFinal, altoFinal);
 
-        resolver(lienzo.toDataURL("image/jpeg", 0.85));
+        lienzo.toBlob(
+          (blob) => (blob ? resolver(blob) : rechazar(new Error("No se pudo procesar la imagen."))),
+          "image/jpeg",
+          0.85
+        );
       };
       imagen.src = lector.result;
     };
@@ -57,6 +61,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const mensajeContrasena = document.querySelector("#mensaje-contrasena");
 
   const botonEliminar = document.querySelector("#config-eliminar");
+  const mensajeEliminar = document.querySelector("#mensaje-eliminar");
 
   // Muestra un mensaje de éxito o de error debajo de cada bloque.
   function mostrarMensaje(elemento, texto, esError) {
@@ -79,11 +84,10 @@ document.addEventListener("DOMContentLoaded", () => {
     botonQuitarBanner.hidden = !usuario.banner;
   }
 
-  // Cambia la foto o el banner: valida el archivo, lo recorta y lo guarda en la cuenta.
+  // Cambia la foto o el banner: valida el archivo, lo recorta y lo envía al backend.
   async function cambiarImagen(entrada, campo, ancho, alto, mensaje) {
     const archivo = entrada.files[0];
-    entrada.value = "";
-
+    entrada.value = ""; // así se puede elegir la misma imagen otra vez
     if (!archivo) return;
 
     if (!archivo.type.startsWith("image/")) {
@@ -93,10 +97,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     try {
       const imagen = await leerImagen(archivo, ancho, alto);
-      const resultado = actualizarCuenta({ [campo]: imagen });
+      const formulario = new FormData();
+      formulario.append("imagen", imagen, `${campo}.jpg`);
 
+      const resultado = await llamarApi(`/yo/${campo}`, { metodo: "PUT", formulario });
       if (resultado.ok) {
-        pintarVistasPrevias();
+        guardarCuentaDelServidor(resultado.cuenta);
         mostrarMensaje(mensaje, "Imagen actualizada.", false);
       } else {
         mostrarMensaje(mensaje, resultado.mensaje, true);
@@ -107,11 +113,10 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // Quita la foto o el banner (los deja vacíos).
-  function quitarImagen(campo, mensaje) {
-    const resultado = actualizarCuenta({ [campo]: "" });
-
+  async function quitarImagen(campo, mensaje) {
+    const resultado = await llamarApi(`/yo/${campo}`, { metodo: "DELETE" });
     if (resultado.ok) {
-      pintarVistasPrevias();
+      guardarCuentaDelServidor(resultado.cuenta);
       mostrarMensaje(mensaje, "Imagen eliminada.", false);
     } else {
       mostrarMensaje(mensaje, resultado.mensaje, true);
@@ -125,10 +130,13 @@ document.addEventListener("DOMContentLoaded", () => {
   botonQuitarBanner.addEventListener("click", () => quitarImagen("banner", mensajeBanner));
 
   // ----- Nombre de usuario -----
-  formularioDatos.addEventListener("submit", (evento) => {
+  formularioDatos.addEventListener("submit", async (evento) => {
     evento.preventDefault();
-    const resultado = actualizarCuenta({ nick: campoNick.value });
+
+    const resultado = await llamarApi("/yo", { metodo: "PUT", datos: { nick: campoNick.value } });
+
     if (resultado.ok) {
+      guardarCuentaDelServidor(resultado.cuenta);
       mostrarMensaje(mensajeDatos, "Nombre de usuario actualizado.", false);
     } else {
       mostrarMensaje(mensajeDatos, resultado.mensaje, true);
@@ -136,7 +144,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // ----- Contraseña -----
-  formularioContrasena.addEventListener("submit", (evento) => {
+  formularioContrasena.addEventListener("submit", async (evento) => {
     evento.preventDefault();
     const datos = new FormData(formularioContrasena);
 
@@ -145,7 +153,11 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    const resultado = cambiarContrasena(datos.get("actual"), datos.get("nueva"));
+    const resultado = await llamarApi("/yo/contrasena", {
+      metodo: "PUT",
+      datos: { actual: datos.get("actual"), nueva: datos.get("nueva") },
+    });
+
     if (resultado.ok) {
       formularioContrasena.reset();
       mostrarMensaje(mensajeContrasena, "Contraseña actualizada.", false);
@@ -154,10 +166,17 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // ----- Eliminar cuenta (perfil.js vuelve al inicio cuando se cierra la sesión) -----
-  botonEliminar.addEventListener("click", () => {
-    if (window.confirm("¿Seguro que quieres eliminar tu cuenta? Esta acción no se puede deshacer.")) {
-      eliminarCuenta();
+  // ----- Desactivar cuenta (perfil.js vuelve al inicio cuando se cierra la sesión) -----
+  botonEliminar.addEventListener("click", async () => {
+    const seguro = window.confirm("¿Seguro que quieres desactivar tu cuenta? Dejarás de poder entrar hasta que un administrador la reactive.");
+    if (!seguro) return;
+
+    const resultado = await llamarApi("/yo", { metodo: "DELETE" });
+
+    if (resultado.ok) {
+      cerrarSesion();
+    } else {
+      mostrarMensaje(mensajeEliminar, resultado.mensaje, true);
     }
   });
 

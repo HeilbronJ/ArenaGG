@@ -133,7 +133,7 @@
               <form class="config-formulario" id="formulario-datos">
                 <div class="campo">
                   <label class="campo-etiqueta" for="config-nick">Nombre de usuario</label>
-                  <input class="campo-entrada" id="config-nick" name="nick" type="text" autocomplete="username" required>
+                  <input class="campo-entrada" id="config-nick" name="nick" type="text" autocomplete="username" maxlength="30" required>
                 </div>
                 <div class="campo">
                   <label class="campo-etiqueta" for="config-correo">Correo electrónico</label>
@@ -185,10 +185,11 @@
             </section>
 
             <section class="config-bloque config-bloque-peligro" aria-labelledby="titulo-config-eliminar">
-              <h3 class="config-titulo" id="titulo-config-eliminar">Eliminar cuenta</h3>
-              <p class="config-texto">Se borra tu cuenta y no se puede recuperar.</p>
+              <h3 class="config-titulo" id="titulo-config-eliminar">Desactivar cuenta</h3>
+              <p class="config-texto">Tu cuenta se desactiva y dejas de poder entrar. Si quieres recuperarla, un administrador puede reactivarla.</p>
+              <p class="mensaje-config" id="mensaje-eliminar" role="status" hidden></p>
               <div class="config-acciones">
-                <button class="boton boton-peligro" type="button" id="config-eliminar">Eliminar mi cuenta</button>
+                <button class="boton boton-peligro" type="button" id="config-eliminar">Desactivar mi cuenta</button>
               </div>
             </section>
           </div>
