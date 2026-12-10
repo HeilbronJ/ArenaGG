@@ -470,24 +470,32 @@ async function obtenerMiSolicitud(req, res) {
 }
 
 async function crearEquipo(req, res) {
+  const archivo = req.file ? `/uploads/${req.file.filename}` : null;
+
+  // Cualquier rechazo borra también la imagen que ya se había subido al disco.
+  const rechazar = (estado, mensaje) => {
+    borrarArchivoSubido(archivo);
+    return res.status(estado).json({ ok: false, mensaje });
+  };
+
   try {
     const nombre = typeof req.body.nombre === "string" ? req.body.nombre.trim() : "";
 
     if (nombre.length < 3 || nombre.length > 50) {
-      return res.status(400).json({ ok: false, mensaje: "El nombre del equipo debe tener entre 3 y 50 caracteres." });
+      return rechazar(400, "El nombre del equipo debe tener entre 3 y 50 caracteres.");
     }
 
     const usuario = await leerCuentaCompleta(req.usuario.id);
     if (!usuario || !usuario.activo) {
-      return res.status(403).json({ ok: false, mensaje: "Esta cuenta no está disponible." });
+      return rechazar(403, "Esta cuenta no está disponible.");
     }
     if (usuario.rol !== "jugador") {
-      return res.status(403).json({ ok: false, mensaje: "Solo las cuentas de jugador pueden crear equipos." });
+      return rechazar(403, "Solo las cuentas de jugador pueden crear equipos.");
     }
 
     const [repetidos] = await pool.query("SELECT id FROM equipos WHERE nombre = ?", [nombre]);
     if (repetidos.length > 0) {
-      return res.status(409).json({ ok: false, mensaje: "Ese nombre de equipo ya está en uso." });
+      return rechazar(409, "Ese nombre de equipo ya está en uso.");
     }
 
     // Transacción: se guardan el equipo y su líder, o no se guarda nada.
@@ -495,7 +503,10 @@ async function crearEquipo(req, res) {
     let idEquipo;
     try {
       await conexion.beginTransaction();
-      const [resultado] = await conexion.query("INSERT INTO equipos (nombre) VALUES (?)", [nombre]);
+      const [resultado] = await conexion.query(
+        "INSERT INTO equipos (nombre, logo_url) VALUES (?, ?)",
+        [nombre, archivo]
+      );
       idEquipo = resultado.insertId;
       await conexion.query(
         "INSERT INTO equipo_miembros (equipo_id, usuario_id, es_lider) VALUES (?, ?, 1)",
@@ -511,13 +522,13 @@ async function crearEquipo(req, res) {
 
     res.status(201).json({
       ok: true,
-      equipo: { id: idEquipo, nombre, logo: null, banner: null, es_lider: true, miembros: 1 },
+      equipo: { id: idEquipo, nombre, logo: urlPublica(archivo), banner: null, es_lider: true, miembros: 1 },
     });
   } catch (error) {
-    // Dos personas eligiendo el mismo nombre en el mismo instante: el UNIQUE de la tabla lo detiene.
     if (error.code === "ER_DUP_ENTRY") {
-      return res.status(409).json({ ok: false, mensaje: "Ese nombre de equipo ya está en uso." });
+      return rechazar(409, "Ese nombre de equipo ya está en uso.");
     }
+    borrarArchivoSubido(archivo);
     console.error("Error al crear el equipo:", error.message);
     res.status(500).json({ ok: false, mensaje: "Error en el servidor." });
   }

@@ -36,6 +36,30 @@
     </div>
   </header>
 
+  <!--modal de crear equipo-->
+  <section class="modal" id="modal-crear-equipo" aria-hidden="true">
+    <div class="modal-contenido modal-solicitud-contenido" role="dialog" aria-modal="true" aria-labelledby="titulo-crear-equipo">
+      <button class="modal-cerrar" type="button" data-modal-close aria-label="Cerrar">&times;</button>
+      <h2 class="modal-titulo" id="titulo-crear-equipo">Crear equipo</h2>
+      <p class="modal-descripcion">Serás el líder del equipo y podrás invitar a otros jugadores.</p>
+
+      <form class="formulario-modal" id="formulario-crear-equipo">
+        <label for="equipo-nombre">Nombre del equipo</label>
+        <input id="equipo-nombre" name="nombre" type="text" minlength="3" maxlength="50" autocomplete="off" required>
+
+        <label for="equipo-imagen">Imagen del equipo (opcional)</label>
+        <input id="equipo-imagen" name="imagen" type="file" accept="image/jpeg,image/png,image/webp">
+        <img class="equipo-previa" id="equipo-previa" alt="Vista previa de la imagen del equipo" hidden>
+
+        <p class="formulario-error" id="error-crear-equipo" role="alert" hidden></p>
+        <div class="solicitud-acciones">
+          <button class="boton boton-secundario" type="button" data-modal-close>Cancelar</button>
+          <button class="boton boton-principal" type="submit">Crear equipo</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
   <main>
     <section class="perfil-cabecera">
       <div class="contenedor">
@@ -72,11 +96,34 @@
             <h2 class="panel-titulo">Mis equipos</h2>
             <p class="panel-descripcion">Los equipos en los que estás registrado.</p>
           </div>
+
           <div class="cuadricula-equipos" id="lista-equipos">
-            <!-- Aquí irán las tarjetas de los equipos, antes del cuadrado de crear equipo. -->
-            <button class="equipo-nuevo" type="button" aria-label="Crear un equipo nuevo">
-              <svg class="equipo-nuevo-icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+            <!-- Plantilla de tarjeta de equipo -->
+            <template id="plantilla-equipo">
+              <article class="equipo-tarjeta">
+                <div class="equipo-avatar"></div>
+                <div class="equipo-info">
+                  <h4 class="equipo-nombre"></h4>
+                  <p class="equipo-miembros"></p>
+                </div>
+                <a class="boton boton-principal equipo-ver" href="#">Ver más</a>
+              </article>
+            </template>
+
+            <!-- Botón para crear un equipo nuevo (mismo tamaño que la tarjeta) -->
+            <button
+              class="equipo-nuevo"
+              type="button"
+              aria-label="Crear un equipo nuevo"
+              id="boton-crear-equipo"
+              data-modal-open="modal-crear-equipo"
+              hidden
+            >
+              <svg class="equipo-nuevo-icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+              </svg>
               <span class="equipo-nuevo-texto">Crear equipo</span>
+              <span class="equipo-nuevo-subtexto">Funda una nueva escuadra</span>
             </button>
           </div>
         </div>
@@ -265,6 +312,7 @@
   </footer>
 
   <script src="../js/pages/perfil.js" defer></script>
+  <script src="../js/components/equipos.js" defer></script>
   <script src="../js/components/configuracion.js" defer></script>
   <script src="../js/components/header.js" defer></script>
   <script src="../js/sesion.js" defer></script>

@@ -1,0 +1,215 @@
+/* =====================================================
+   Página de equipo: solo lo que NO existe en perfil.css.
+   Cárgalo DESPUÉS de perfil.css (reutiliza sus variables y clases).
+   ===================================================== */
+
+/* ---------- Enlace para volver a Mis equipos ---------- */
+.enlace-volver {
+  margin-bottom: var(--espacio-m);
+}
+
+/* ---------- Cuadrícula de miembros ---------- */
+.cuadricula-miembros {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  gap: var(--espacio-l);
+  align-items: stretch;
+}
+
+/* ---------- Tarjeta rectangular de un miembro ---------- */
+.miembro-tarjeta {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-m);
+  min-width: 0;
+  padding: var(--espacio-m);
+  background-image: linear-gradient(180deg, var(--color-vino), var(--color-vino-oscuro));
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-tarjeta);
+  box-shadow: var(--sombra-tarjeta);
+  transition: transform 0.3s, border-color 0.3s;
+}
+
+.miembro-tarjeta:hover {
+  border-color: var(--color-rojo-claro);
+  transform: translateY(-0.25rem);
+}
+
+/* Círculo del jugador: el mismo diseño que .perfil-avatar, en tamaño pequeño */
+.miembro-avatar {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 4.5rem;
+  height: 4.5rem;
+  overflow: hidden;
+  font-family: var(--fuente-titulos);
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: var(--color-crema);
+  background-image: var(--degradado-rojo);
+  border: 3px solid var(--color-rosa-oscuro);
+  border-radius: 50%;
+  box-shadow: var(--sombra-brillo-rojo);
+  transition: border-color 0.3s;
+}
+
+.miembro-tarjeta:hover .miembro-avatar {
+  border-color: var(--color-rojo-claro);
+}
+
+.miembro-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.miembro-nombre {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 1.5rem;
+  line-height: 1.1;
+  color: var(--color-crema);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Rango dentro del equipo: "Miembro" o "Líder" */
+.miembro-rango {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-rosa);
+  background-color: rgba(1, 1, 1, 0.48);
+  border: 1px solid rgba(221, 168, 159, 0.18);
+  border-radius: 999px;
+}
+
+/* El JS le agrega esta clase a quien es líder */
+.miembro-rango-lider {
+  color: var(--color-crema);
+  background-image: var(--degradado-rojo);
+  border-color: transparent;
+  box-shadow: var(--sombra-brillo-rojo);
+}
+
+/* ---------- Botón "Añadir miembro": el cuadrado del perfil, en formato rectangular ----------
+   Conserva la clase .equipo-nuevo. No se define display aquí, para que el atributo hidden siga funcionando. */
+.cuadricula-miembros .equipo-nuevo {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: var(--espacio-m);
+  height: auto;
+  min-height: 0;
+  aspect-ratio: auto;
+  text-align: left;
+}
+
+.cuadricula-miembros .equipo-nuevo-icono {
+  box-sizing: border-box;
+  flex: none;
+  width: 4.5rem;
+  height: 4.5rem;
+  padding: 1rem;
+}
+
+.equipo-nuevo-textos {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+/* ---------- Resultados de la búsqueda de jugadores (dentro del modal) ---------- */
+.resultados-jugadores {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-height: 18rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.resultados-jugadores .miembro-tarjeta {
+  padding: 0.75rem;
+}
+
+.resultados-jugadores .miembro-avatar {
+  width: 3.25rem;
+  height: 3.25rem;
+  font-size: 1.75rem;
+}
+
+.resultados-jugadores .miembro-nombre {
+  font-size: 1.25rem;
+}
+
+.resultados-jugadores .boton {
+  flex: none;
+  margin-left: auto;
+}
+
+/* ---------- Estadísticas ---------- */
+.estadisticas-cuadricula {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--espacio-l);
+}
+
+.estadistica-tarjeta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  padding: var(--espacio-l) var(--espacio-m);
+  text-align: center;
+  background-image: linear-gradient(180deg, var(--color-vino), var(--color-vino-oscuro));
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-tarjeta);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+.estadistica-valor {
+  font-family: var(--fuente-titulos);
+  font-size: 3.5rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-crema);
+  text-shadow: var(--sombra-texto);
+}
+
+.estadistica-etiqueta {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-rosa);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .miembro-tarjeta,
+  .miembro-avatar {
+    transition: none;
+  }
+
+  .miembro-tarjeta:hover {
+    transform: none;
+  }
+}
+
+/* Hace que el atributo hidden oculte aunque el elemento tenga display.
+   Debe ir al final y cubre también los atributos propios de esta página. */
+[hidden],
+[data-solo-lider][hidden],
+[data-solo-miembro][hidden] {
+  display: none;
+}
