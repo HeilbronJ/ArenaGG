@@ -33,9 +33,9 @@ CREATE TABLE juegos (
   id         SMALLINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
   nombre     VARCHAR(60) NOT NULL UNIQUE,
   imagen_url VARCHAR(255) NULL,
-  activo     TINYINT(1) NOT NULL DEFAULT 1
-  clave      VARCHAR(60) NULL UNIQUE AFTER nombre,
-  categoria  VARCHAR(40) NULL AFTER clave;
+  activo     TINYINT(1) NOT NULL DEFAULT 1,
+  clave      VARCHAR(60) NULL UNIQUE,
+  categoria  VARCHAR(40) NULL
 );
 
 -- ---------- EQUIPOS ----------

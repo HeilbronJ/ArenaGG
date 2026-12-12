@@ -1,4 +1,4 @@
-require("dotenv").config();
+require("dotenv").config({ path: __dirname + "/.env" });
 const express = require("express");
 const cors = require("cors");
 const handlers = require("./handlers");
@@ -16,6 +16,7 @@ app.post("/api/registro", handlers.registrarUsuario);
 app.post("/api/login", handlers.iniciarSesion);
 app.get("/api/juegos", handlers.obtenerJuegos);
 app.get("/api/torneos", handlers.obtenerTorneos);
+app.get("/api/torneos/:id", handlers.obtenerTorneoPorId);
 app.use("/uploads", express.static(CARPETA_SUBIDAS));
 
 //rutas protegidas

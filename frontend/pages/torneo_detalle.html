@@ -3,26 +3,32 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Mira los torneos de videojuegos de ArenaGG, filtra por juego y estado y encuentra dónde competir con tu equipo.">
-  <title>ArenaGG | Torneos de videojuegos</title>
-  <link rel="icon" type="image/png" href="frontend/img/logo-favicon.png">
+  <meta name="description" content="Información de un torneo de ArenaGG: fechas, equipos inscritos, calendario de partidos y tabla de posiciones.">
+  <title>ArenaGG | Torneo</title>
+
+  <link rel="icon" type="image/png" href="../img/logo-favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Teko:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
+
   <link rel="stylesheet" href="../css/global.css">
   <link rel="stylesheet" href="../css/componets/header.css">
   <link rel="stylesheet" href="../css/componets/footer.css">
-  <link rel="stylesheet" href="../css/pages/torneos.css">
+  <link rel="stylesheet" href="../css/pages/torneo_detalle.css">
 </head>
+
 <body>
+  <!-- Cabecera -->
   <header class="encabezado-sitio">
     <div class="contenedor encabezado-contenido">
-      <a class="logo" href="index.html">Arena<span class="logo-destacado">GG</span></a>
+      <a class="logo" href="../../index.html">Arena<span class="logo-destacado">GG</span></a>
+
       <nav class="navegacion-principal" aria-label="Principal">
         <ul class="lista-enlaces">
           <li><a class="enlace-navegacion" href="../../index.html">Inicio</a></li>
-          <li><a class="enlace-navegacion" href="../pages/torneos.html">Ver torneos</a></li>
+          <li><a class="enlace-navegacion enlace-activo" href="torneos.html">Ver torneos</a></li>
         </ul>
+
         <div class="grupo-botones" data-solo-visitante>
           <button class="boton boton-secundario" type="button" data-modal-open="modal-login">
             Iniciar sesión
@@ -31,8 +37,9 @@
             Registrarse
           </button>
         </div>
+
         <div class="grupo-botones" data-solo-sesion hidden>
-          <a class="usuario-sesion" href="../pages/perfil.html" title="Ver mi perfil">
+          <a class="usuario-sesion" href="perfil.html" title="Ver mi perfil">
             <span class="usuario-avatar" aria-hidden="true"></span>
             <span class="usuario-datos">
               <span class="usuario-nombre"></span>
@@ -43,7 +50,8 @@
       </nav>
     </div>
   </header>
-    <!-- Modal de inicio de sesión -->
+
+  <!-- Modal de inicio de sesión -->
   <section class="modal" id="modal-login" aria-hidden="true">
     <div class="modal-contenido" role="dialog" aria-modal="true" aria-labelledby="titulo-login">
       <button class="modal-cerrar" type="button" data-modal-close aria-label="Cerrar">&times;</button>
@@ -99,21 +107,309 @@
     </div>
   </section>
 
+  <!-- Contenido principal: detalle del torneo -->
+  <main>
+    <section class="detalle-cabecera" id="detalle-cabecera">
+      <div class="contenedor">
+        <a class="detalle-volver" href="torneos.html">Volver a torneos</a>
 
+        <div class="detalle-banner">
+          <img class="detalle-banner-imagen" id="detalle-imagen" src="" alt="" width="800" height="500">
+
+          <div class="detalle-resumen">
+            <div class="detalle-etiquetas">
+              <span class="detalle-juego" data-campo="juego"></span>
+              <span class="insignia" id="detalle-estado" data-campo="estado"></span>
+            </div>
+
+            <h1 class="detalle-titulo" data-campo="titulo"></h1>
+            <p class="detalle-organizador">
+              Organizado por <strong data-campo="organizador"></strong>
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="seccion detalle-contenido">
+      <div class="contenedor">
+
+        <div class="detalle-vacio" id="torneo-no-encontrado" hidden>
+          <p class="panel-texto">
+            No encontramos ese torneo. Puede que ya no exista o que el enlace esté incompleto.
+          </p>
+          <a class="boton boton-principal" href="torneos.html">Ver torneos</a>
+        </div>
+
+        <div id="detalle-torneo">
+
+          <!-- Pestañas -->
+          <div class="pestanas" role="tablist" aria-label="Secciones del torneo">
+            <button class="boton pestana" type="button" role="tab" data-pestana="informacion" aria-selected="true">
+              Información
+            </button>
+            <button class="boton pestana" type="button" role="tab" data-pestana="equipos" aria-selected="false">
+              Equipos
+            </button>
+            <button class="boton pestana" type="button" role="tab" data-pestana="calendario" aria-selected="false">
+              Calendario
+            </button>
+            <button class="boton pestana" type="button" role="tab" data-pestana="posiciones" aria-selected="false">
+              Posiciones
+            </button>
+            <button class="boton pestana" type="button" role="tab" data-pestana="indicaciones" aria-selected="false" hidden>
+              Indicaciones
+            </button>
+          </div>
+
+          <!-- Información -->
+          <div class="pestana-panel" role="tabpanel" data-panel="informacion">
+            <div class="panel-encabezado">
+              <h2 class="panel-titulo">Información</h2>
+            </div>
+
+            <div class="descripcion-torneo">
+              <h3 class="descripcion-titulo">Sobre el torneo</h3>
+              <p data-campo="descripcion"></p>
+            </div>
+
+            <dl class="datos-cuadricula">
+              <div class="dato-tarjeta">
+                <dt class="dato-nombre">Juego</dt>
+                <dd class="dato-valor" data-campo="juego"></dd>
+              </div>
+
+              <div class="dato-tarjeta">
+                <dt class="dato-nombre">Formato</dt>
+                <dd class="dato-valor" data-campo="formato"></dd>
+              </div>
+
+              <div class="dato-tarjeta">
+                <dt class="dato-nombre">Organizador</dt>
+                <dd class="dato-valor" data-campo="organizador"></dd>
+              </div>
+
+              <div class="dato-tarjeta">
+                <dt class="dato-nombre">Inicio</dt>
+                <dd class="dato-valor" data-campo="inicio"></dd>
+              </div>
+
+              <div class="dato-tarjeta">
+                <dt class="dato-nombre">Fin</dt>
+                <dd class="dato-valor" data-campo="fin"></dd>
+              </div>
+
+              <div class="dato-tarjeta">
+                <dt class="dato-nombre">Duración</dt>
+                <dd class="dato-valor" data-campo="duracion"></dd>
+              </div>
+
+              <div class="dato-tarjeta">
+                <dt class="dato-nombre">Fechas de inscripción</dt>
+                <dd class="dato-valor" data-campo="inscripciones"></dd>
+              </div>
+
+              <div class="dato-tarjeta">
+                <dt class="dato-nombre">Inscripciones</dt>
+                <dd class="dato-valor" data-campo="estado-inscripcion"></dd>
+              </div>
+
+              <div class="dato-tarjeta dato-tarjeta-ancha">
+                <dt class="dato-nombre">Cupo</dt>
+                <dd class="dato-valor">
+                  <div class="cupo-detalle">
+                    <span data-campo="cupo"></span>
+                    <span class="cupo-libres" data-campo="cupo-libres"></span>
+                  </div>
+                  <progress class="cupo-barra" id="cupo-barra" max="1" value="0"></progress>
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          <!-- Equipos inscritos -->
+          <div class="pestana-panel" role="tabpanel" data-panel="equipos" hidden>
+            <div class="panel-encabezado">
+              <h2 class="panel-titulo">Equipos inscritos</h2>
+              <p class="panel-descripcion" data-campo="resumen-equipos"></p>
+            </div>
+
+            <ul class="lista-equipos" id="lista-equipos-inscritos"></ul>
+
+            <div class="panel-vacio" id="equipos-vacio" hidden>
+              <p class="panel-texto">Todavía no hay inscritos en este torneo.</p>
+            </div>
+          </div>
+
+          <!-- Calendario -->
+          <div class="pestana-panel" role="tabpanel" data-panel="calendario" hidden>
+            <div class="panel-encabezado">
+              <h2 class="panel-titulo">Calendario de partidos</h2>
+              <p class="panel-descripcion">
+                Fechas y horarios de los partidos de los participantes.
+              </p>
+            </div>
+
+            <div class="calendario-filtro" id="calendario-filtro">
+              <label class="campo-etiqueta" for="filtro-equipo">Ver partidos de</label>
+              <select class="campo-selector" id="filtro-equipo" name="equipo">
+                <option value="todos">Todos los participantes</option>
+              </select>
+            </div>
+
+            <div class="calendario" id="lista-calendario"></div>
+
+            <div class="panel-vacio" id="calendario-vacio" hidden>
+              <p class="panel-texto">
+                El calendario se publica cuando se cierran las inscripciones.
+              </p>
+            </div>
+          </div>
+
+          <!-- Tabla de posiciones -->
+          <div class="pestana-panel" role="tabpanel" data-panel="posiciones" hidden>
+            <div class="panel-encabezado">
+              <h2 class="panel-titulo">Tabla de posiciones</h2>
+              <p class="panel-descripcion">
+                Una victoria suma 3 puntos y un empate suma 1.
+              </p>
+            </div>
+
+            <div class="tabla-contenedor" id="tabla-posiciones">
+              <table class="tabla-posiciones" aria-label="Tabla de posiciones">
+                <thead>
+                  <tr>
+                    <th scope="col">#</th>
+                    <th scope="col">Participante</th>
+                    <th scope="col">PJ</th>
+                    <th scope="col">G</th>
+                    <th scope="col">E</th>
+                    <th scope="col">P</th>
+                    <th scope="col">DG</th>
+                    <th scope="col">Pts</th>
+                  </tr>
+                </thead>
+                <tbody id="cuerpo-posiciones"></tbody>
+              </table>
+            </div>
+
+            <p class="tabla-leyenda" id="posiciones-leyenda">
+              PJ: partidos jugados. G: ganados. E: empatados. P: perdidos.
+              DG: diferencia de goles o puntos. Pts: puntos.
+            </p>
+
+            <div class="panel-vacio" id="posiciones-vacio" hidden>
+              <p class="panel-texto">
+                Todavía no hay partidos jugados. La tabla aparece cuando empiece el torneo.
+              </p>
+            </div>
+          </div>
+
+          <!-- Indicaciones del organizador -->
+          <div class="pestana-panel" role="tabpanel" data-panel="indicaciones" hidden>
+            <div class="panel-encabezado">
+              <h2 class="panel-titulo">Indicaciones del organizador</h2>
+              <p class="panel-descripcion">
+                Solo las ven los equipos inscritos y el organizador.
+              </p>
+            </div>
+
+            <div class="indicacion" id="indicaciones-vista" hidden>
+              <div class="indicacion-sala">
+                <span class="indicacion-etiqueta">Código de sala</span>
+                <strong class="indicacion-codigo" data-campo="indicaciones-sala"></strong>
+              </div>
+
+              <p class="indicacion-texto" data-campo="indicaciones-texto"></p>
+              <p class="indicacion-fecha" data-campo="indicaciones-fecha"></p>
+            </div>
+
+            <div class="panel-vacio" id="indicaciones-vacio" hidden>
+              <p class="panel-texto">El organizador todavía no publicó indicaciones.</p>
+            </div>
+
+            <form class="formulario-indicaciones" id="formulario-indicaciones" hidden>
+              <h3 class="formulario-titulo">Publicar indicaciones</h3>
+
+              <div class="campo">
+                <label class="campo-etiqueta" for="indicaciones-sala">Código de sala</label>
+                <input class="campo-entrada" id="indicaciones-sala" name="sala" type="text" maxlength="40" autocomplete="off">
+              </div>
+
+              <div class="campo">
+                <label class="campo-etiqueta" for="indicaciones-texto">Indicaciones para los equipos</label>
+                <textarea class="campo-entrada" id="indicaciones-texto" name="texto" rows="6" maxlength="1000"></textarea>
+              </div>
+
+              <p class="mensaje-estado" id="mensaje-indicaciones" role="status" hidden></p>
+
+              <button class="boton boton-principal" type="submit">
+                Publicar indicaciones
+              </button>
+            </form>
+          </div>
+
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Plantilla de equipo -->
+  <template id="plantilla-equipo">
+    <li class="equipo-inscrito">
+      <span class="equipo-inicial" aria-hidden="true"></span>
+      <div class="equipo-datos">
+        <h3 class="equipo-nombre"></h3>
+        <p class="equipo-jugadores"></p>
+      </div>
+      <span class="equipo-propio" hidden>Tu equipo</span>
+    </li>
+  </template>
+
+  <!-- Plantilla de partido -->
+  <template id="plantilla-partido">
+    <li class="partido">
+      <p class="partido-fecha"></p>
+      <p class="partido-equipo partido-local"></p>
+      <p class="partido-marcador"></p>
+      <p class="partido-equipo partido-visitante"></p>
+    </li>
+  </template>
+
+  <!-- Plantilla de posiciones -->
+  <template id="plantilla-posicion">
+    <tr class="fila-posicion">
+      <td class="celda-posicion"></td>
+      <th scope="row"></th>
+      <td></td>
+      <td></td>
+      <td></td>
+      <td></td>
+      <td></td>
+      <td class="celda-puntos"></td>
+    </tr>
+  </template>
+
+  <!-- Footer -->
   <footer class="pie-sitio">
     <div class="contenedor pie-contenido">
       <div class="pie-marca">
-        <a class="logo" href="index.html">Arena<span class="logo-destacado">GG</span></a>
-        <p class="pie-descripcion">Torneos de videojuegos entre equipos e individuales: inscripciones, calendario de partidos y tabla de posiciones.</p>
+        <a class="logo" href="../../index.html">Arena<span class="logo-destacado">GG</span></a>
+        <p class="pie-descripcion">
+          Torneos de videojuegos entre equipos e individuales: inscripciones,
+          calendario de partidos y tabla de posiciones.
+        </p>
       </div>
+
       <nav class="pie-navegacion" aria-label="Explorar">
         <h2 class="pie-titulo">Explorar</h2>
         <ul class="pie-lista">
-          <li><a class="pie-enlace" href="index.html">Inicio</a></li>
-          <li><a class="pie-enlace" href="#juegos">Juegos disponibles</a></li>
-          <li><a class="pie-enlace" href="#como-funciona">Cómo funciona</a></li>
+          <li><a class="pie-enlace" href="../../index.html">Inicio</a></li>
+          <li><a class="pie-enlace" href="../../index.html#juegos">Juegos disponibles</a></li>
+          <li><a class="pie-enlace" href="../../index.html#como-funciona">Cómo funciona</a></li>
         </ul>
       </nav>
+
       <nav class="pie-navegacion" aria-label="Información">
         <h2 class="pie-titulo">Información</h2>
         <ul class="pie-lista">
@@ -122,43 +418,61 @@
           <li><a class="pie-enlace" href="#">Contacto</a></li>
         </ul>
       </nav>
+
       <div class="pie-redes">
         <h2 class="pie-titulo">Síguenos</h2>
-        <!-- Íconos de redes: Font Awesome Free (licencia CC BY 4.0). Cambia cada href por el perfil real de ArenaGG. -->
         <ul class="lista-redes">
-            <li>
-              <a class="boton-red" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" aria-label="ArenaGG en Instagram">
-                <svg class="icono-red" viewBox="0 0 448 512" aria-hidden="true" focusable="false"><path d="M224.3 141a115 115 0 1 0 -.6 230 115 115 0 1 0 .6-230zm-.6 40.4a74.6 74.6 0 1 1 .6 149.2 74.6 74.6 0 1 1 -.6-149.2zm93.4-45.1a26.8 26.8 0 1 1 53.6 0 26.8 26.8 0 1 1 -53.6 0zm129.7 27.2c-1.7-35.9-9.9-67.7-36.2-93.9-26.2-26.2-58-34.4-93.9-36.2-37-2.1-147.9-2.1-184.9 0-35.8 1.7-67.6 9.9-93.9 36.1s-34.4 58-36.2 93.9c-2.1 37-2.1 147.9 0 184.9 1.7 35.9 9.9 67.7 36.2 93.9s58 34.4 93.9 36.2c37 2.1 147.9 2.1 184.9 0 35.9-1.7 67.7-9.9 93.9-36.2 26.2-26.2 34.4-58 36.2-93.9 2.1-37 2.1-147.8 0-184.8zM399 388c-7.8 19.6-22.9 34.7-42.6 42.6-29.5 11.7-99.5 9-132.1 9s-102.7 2.6-132.1-9c-19.6-7.8-34.7-22.9-42.6-42.6-11.7-29.5-9-99.5-9-132.1s-2.6-102.7 9-132.1c7.8-19.6 22.9-34.7 42.6-42.6 29.5-11.7 99.5-9 132.1-9s102.7-2.6 132.1 9c19.6 7.8 34.7 22.9 42.6 42.6 11.7 29.5 9 99.5 9 132.1s2.7 102.7-9 132.1z"/></svg>
-              </a>
-            </li>
-            <li>
-              <a class="boton-red" href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer" aria-label="ArenaGG en Facebook">
-                <svg class="icono-red" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path d="M512 256C512 114.6 397.4 0 256 0S0 114.6 0 256C0 376 82.7 476.8 194.2 504.5l0-170.3-52.8 0 0-78.2 52.8 0 0-33.7c0-87.1 39.4-127.5 125-127.5 16.2 0 44.2 3.2 55.7 6.4l0 70.8c-6-.6-16.5-1-29.6-1-42 0-58.2 15.9-58.2 57.2l0 27.8 83.6 0-14.4 78.2-69.3 0 0 175.9C413.8 494.8 512 386.9 512 256z"/></svg>
-              </a>
-            </li>
-            <li>
-              <a class="boton-red" href="https://x.com/" target="_blank" rel="noopener noreferrer" aria-label="ArenaGG en X">
-                <svg class="icono-red" viewBox="0 0 448 512" aria-hidden="true" focusable="false"><path d="M357.2 48L427.8 48 273.6 224.2 455 464 313 464 201.7 318.6 74.5 464 3.8 464 168.7 275.5-5.2 48 140.4 48 240.9 180.9 357.2 48zM332.4 421.8l39.1 0-252.4-333.8-42 0 255.3 333.8z"/></svg>
-              </a>
-            </li>
-            <li>
-              <a class="boton-red" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" aria-label="ArenaGG en YouTube">
-                <svg class="icono-red" viewBox="0 0 576 512" aria-hidden="true" focusable="false"><path d="M549.7 124.1C543.5 100.4 524.9 81.8 501.4 75.5 458.9 64 288.1 64 288.1 64S117.3 64 74.7 75.5C51.2 81.8 32.7 100.4 26.4 124.1 15 167 15 256.4 15 256.4s0 89.4 11.4 132.3c6.3 23.6 24.8 41.5 48.3 47.8 42.6 11.5 213.4 11.5 213.4 11.5s170.8 0 213.4-11.5c23.5-6.3 42-24.2 48.3-47.8 11.4-42.9 11.4-132.3 11.4-132.3s0-89.4-11.4-132.3zM232.2 337.6l0-162.4 142.7 81.2-142.7 81.2z"/></svg>
-              </a>
-            </li>
-            <li>
-              <a class="boton-red" href="https://www.tiktok.com/" target="_blank" rel="noopener noreferrer" aria-label="ArenaGG en TikTok">
-                <svg class="icono-red" viewBox="0 0 448 512" aria-hidden="true" focusable="false"><path d="M448.5 209.9c-44 .1-87-13.6-122.8-39.2l0 178.7c0 33.1-10.1 65.4-29 92.6s-45.6 48-76.6 59.6-64.8 13.5-96.9 5.3-60.9-25.9-82.7-50.8-35.3-56-39-88.9 2.9-66.1 18.6-95.2 40-52.7 69.6-67.7 62.9-20.5 95.7-16l0 89.9c-15-4.7-31.1-4.6-46 .4s-27.9 14.6-37 27.3-14 28.1-13.9 43.9 5.2 31 14.5 43.7 22.4 22.1 37.4 26.9 31.1 4.8 46-.1 28-14.4 37.2-27.1 14.2-28.1 14.2-43.8l0-349.4 88 0c-.1 7.4 .6 14.9 1.9 22.2 3.1 16.3 9.4 31.9 18.7 45.7s21.3 25.6 35.2 34.6c19.9 13.1 43.2 20.1 67 20.1l0 87.4z"/></svg>
-              </a>
-            </li>
-            <li>
-              <a class="boton-red" href="https://discord.com/" target="_blank" rel="noopener noreferrer" aria-label="ArenaGG en Discord">
-                <svg class="icono-red" viewBox="0 0 576 512" aria-hidden="true" focusable="false"><path d="M492.5 69.8c-.2-.3-.4-.6-.8-.7-38.1-17.5-78.4-30-119.7-37.1-.4-.1-.8 0-1.1 .1s-.6 .4-.8 .8c-5.5 9.9-10.5 20.2-14.9 30.6-44.6-6.8-89.9-6.8-134.4 0-4.5-10.5-9.5-20.7-15.1-30.6-.2-.3-.5-.6-.8-.8s-.7-.2-1.1-.2c-41.3 7.1-81.6 19.6-119.7 37.1-.3 .1-.6 .4-.8 .7-76.2 113.8-97.1 224.9-86.9 334.5 0 .3 .1 .5 .2 .8s.3 .4 .5 .6c44.4 32.9 94 58 146.8 74.2 .4 .1 .8 .1 1.1 0s.7-.4 .9-.7c11.3-15.4 21.4-31.8 30-48.8 .1-.2 .2-.5 .2-.8s0-.5-.1-.8-.2-.5-.4-.6-.4-.3-.7-.4c-15.8-6.1-31.2-13.4-45.9-21.9-.3-.2-.5-.4-.7-.6s-.3-.6-.3-.9 0-.6 .2-.9 .3-.5 .6-.7c3.1-2.3 6.2-4.7 9.1-7.1 .3-.2 .6-.4 .9-.4s.7 0 1 .1c96.2 43.9 200.4 43.9 295.5 0 .3-.1 .7-.2 1-.2s.7 .2 .9 .4c2.9 2.4 6 4.9 9.1 7.2 .2 .2 .4 .4 .6 .7s.2 .6 .2 .9-.1 .6-.3 .9-.4 .5-.6 .6c-14.7 8.6-30 15.9-45.9 21.8-.2 .1-.5 .2-.7 .4s-.3 .4-.4 .7-.1 .5-.1 .8 .1 .5 .2 .8c8.8 17 18.8 33.3 30 48.8 .2 .3 .6 .6 .9 .7s.8 .1 1.1 0c52.9-16.2 102.6-41.3 147.1-74.2 .2-.2 .4-.4 .5-.6s.2-.5 .2-.8c12.3-126.8-20.5-236.9-86.9-334.5zm-302 267.7c-29 0-52.8-26.6-52.8-59.2s23.4-59.2 52.8-59.2c29.7 0 53.3 26.8 52.8 59.2 0 32.7-23.4 59.2-52.8 59.2zm195.4 0c-29 0-52.8-26.6-52.8-59.2s23.4-59.2 52.8-59.2c29.7 0 53.3 26.8 52.8 59.2 0 32.7-23.2 59.2-52.8 59.2z"/></svg>
-              </a>
-            </li>
+          <li>
+            <a class="boton-red" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" aria-label="ArenaGG en Instagram">
+              <svg class="icono-red" viewBox="0 0 448 512" aria-hidden="true" focusable="false">
+                <path d="M224.3 141a115 115 0 1 0 -.6 230 115 115 0 1 0 .6-230zm-.6 40.4a74.6 74.6 0 1 1 .6 149.2 74.6 74.6 0 1 1 -.6-149.2zm93.4-45.1a26.8 26.8 0 1 1 53.6 0 26.8 26.8 0 1 1 -53.6 0zm129.7 27.2c-1.7-35.9-9.9-67.7-36.2-93.9-26.2-26.2-58-34.4-93.9-36.2-37-2.1-147.9-2.1-184.9 0-35.8 1.7-67.6 9.9-93.9 36.1s-34.4 58-36.2 93.9c-2.1 37-2.1 147.9 0 184.9 1.7 35.9 9.9 67.7 36.2 93.9s58 34.4 93.9 36.2c37 2.1 147.9 2.1 184.9 0 35.9-1.7 67.7-9.9 93.9-36.2 26.2-26.2 34.4-58 36.2-93.9 2.1-37 2.1-147.8 0-184.8zM399 388c-7.8 19.6-22.9 34.7-42.6 42.6-29.5 11.7-99.5 9-132.1 9s-102.7 2.6-132.1-9c-19.6-7.8-34.7-22.9-42.6-42.6-11.7-29.5-9-99.5-9-132.1s-2.6-102.7 9-132.1c7.8-19.6 22.9-34.7 42.6-42.6 29.5-11.7 99.5-9 132.1-9s102.7-2.6 132.1 9c19.6 7.8 34.7 22.9 42.6 42.6 11.7 29.5 9 99.5 9 132.1s2.7 102.7-9 132.1z"/>
+              </svg>
+            </a>
+          </li>
+
+          <li>
+            <a class="boton-red" href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer" aria-label="ArenaGG en Facebook">
+              <svg class="icono-red" viewBox="0 0 512 512" aria-hidden="true" focusable="false">
+                <path d="M512 256C512 114.6 397.4 0 256 0S0 114.6 0 256C0 376 82.7 476.8 194.2 504.5l0-170.3-52.8 0 0-78.2 52.8 0 0-33.7c0-87.1 39.4-127.5 125-127.5 16.2 0 44.2 3.2 55.7 6.4l0 70.8c-6-.6-16.5-1-29.6-1-42 0-58.2 15.9-58.2 57.2l0 27.8 83.6 0-14.4 78.2-69.3 0 0 175.9C413.8 494.8 512 386.9 512 256z"/>
+              </svg>
+            </a>
+          </li>
+
+          <li>
+            <a class="boton-red" href="https://x.com/" target="_blank" rel="noopener noreferrer" aria-label="ArenaGG en X">
+              <svg class="icono-red" viewBox="0 0 448 512" aria-hidden="true" focusable="false">
+                <path d="M357.2 48L427.8 48 273.6 224.2 455 464 313 464 201.7 318.6 74.5 464 3.8 464 168.7 275.5-5.2 48 140.4 48 240.9 180.9 357.2 48zM332.4 421.8l39.1 0-252.4-333.8-42 0 255.3 333.8z"/>
+              </svg>
+            </a>
+          </li>
+
+          <li>
+            <a class="boton-red" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" aria-label="ArenaGG en YouTube">
+              <svg class="icono-red" viewBox="0 0 576 512" aria-hidden="true" focusable="false">
+                <path d="M549.7 124.1C543.5 100.4 524.9 81.8 501.4 75.5 458.9 64 288.1 64 288.1 64S117.3 64 74.7 75.5C51.2 81.8 32.7 100.4 26.4 124.1 15 167 15 256.4 15 256.4s0 89.4 11.4 132.3c6.3 23.6 24.8 41.5 48.3 47.8 42.6 11.5 213.4 11.5 213.4 11.5s170.8 0 213.4-11.5c23.5-6.3 42-24.2 48.3-47.8 11.4-42.9 11.4-132.3 11.4-132.3s0-89.4-11.4-132.3zM232.2 337.6l0-162.4 142.7 81.2-142.7 81.2z"/>
+              </svg>
+            </a>
+          </li>
+
+          <li>
+            <a class="boton-red" href="https://www.tiktok.com/" target="_blank" rel="noopener noreferrer" aria-label="ArenaGG en TikTok">
+              <svg class="icono-red" viewBox="0 0 448 512" aria-hidden="true" focusable="false">
+                <path d="M448.5 209.9c-44 .1-87-13.6-122.8-39.2l0 178.7c0 33.1-10.1 65.4-29 92.6s-45.6 48-76.6 59.6-64.8 13.5-96.9 5.3-60.9-25.9-82.7-50.8-35.3-56-39-88.9 2.9-66.1 18.6-95.2 40-52.7 69.6-67.7 62.9-20.5 95.7-16l0 89.9c-15-4.7-31.1-4.6-46 .4s-27.9 14.6-37 27.3-14 28.1-13.9 43.9 5.2 31 14.5 43.7 22.4 22.1 37.4 26.9 31.1 4.8 46-.1 28-14.4 37.2-27.1 14.2-28.1 14.2-43.8l0-349.4 88 0c-.1 7.4 .6 14.9 1.9 22.2 3.1 16.3 9.4 31.9 18.7 45.7s21.3 25.6 35.2 34.6c19.9 13.1 43.2 20.1 67 20.1l0 87.4z"/>
+              </svg>
+            </a>
+          </li>
+
+          <li>
+            <a class="boton-red" href="https://discord.com/" target="_blank" rel="noopener noreferrer" aria-label="ArenaGG en Discord">
+              <svg class="icono-red" viewBox="0 0 576 512" aria-hidden="true" focusable="false">
+                <path d="M492.5 69.8c-.2-.3-.4-.6-.8-.7-38.1-17.5-78.4-30-119.7-37.1-.4-.1-.8 0-1.1 .1s-.6 .4-.8 .8c-5.5 9.9-10.5 20.2-14.9 30.6-44.6-6.8-89.9-6.8-134.4 0-4.5-10.5-9.5-20.7-15.1-30.6-.2-.3-.5-.6-.8-.8s-.7-.2-1.1-.2c-41.3 7.1-81.6 19.6-119.7 37.1-.3 .1-.6 .4-.8 .7-76.2 113.8-97.1 224.9-86.9 334.5 0 .3 .1 .5 .2 .8s.3 .4 .5 .6c44.4 32.9 94 58 146.8 74.2 .4 .1 .8 .1 1.1 0s.7-.4 .9-.7c11.3-15.4 21.4-31.8 30-48.8 .1-.2 .2-.5 .2-.8s0-.5-.1-.8-.2-.5-.4-.6-.4-.3-.7-.4c-15.8-6.1-31.2-13.4-45.9-21.9-.3-.2-.5-.4-.7-.6s-.3-.6-.3-.9 0-.6 .2-.9 .3-.5 .6-.7c3.1-2.3 6.2-4.7 9.1-7.1 .3-.2 .6-.4 .9-.4s.7 0 1 .1c96.2 43.9 200.4 43.9 295.5 0 .3-.1 .7-.2 1-.2s.7 .2 .9 .4c2.9 2.4 6 4.9 9.1 7.2 .2 .2 .4 .4 .6 .7s.2 .6 .2 .9-.1 .6-.3 .9-.4 .5-.6 .6c-14.7 8.6-30 15.9-45.9 21.8-.2 .1-.5 .2-.7 .4s-.3 .4-.4 .7-.1 .5-.1 .8 .1 .5 .2 .8c8.8 17 18.8 33.3 30 48.8 .2 .3 .6 .6 .9 .7s.8 .1 1.1 0c52.9-16.2 102.6-41.3 147.1-74.2 .2-.2 .4-.4 .5-.6s.2-.5 .2-.8c12.3-126.8-20.5-236.9-86.9-334.5zm-302 267.7c-29 0-52.8-26.6-52.8-59.2s23.4-59.2 52.8-59.2c29.7 0 53.3 26.8 52.8 59.2 0 32.7-23.4 59.2-52.8 59.2zm195.4 0c-29 0-52.8-26.6-52.8-59.2s23.4-59.2 52.8-59.2c29.7 0 53.3 26.8 52.8 59.2 0 32.7-23.2 59.2-52.8 59.2z"/>
+              </svg>
+            </a>
+          </li>
         </ul>
       </div>
     </div>
+
     <div class="pie-inferior">
       <div class="contenedor">
         <p class="pie-texto">ArenaGG, proyecto académico del cuarto trimestre. 2026.</p>
@@ -166,9 +480,9 @@
     </div>
   </footer>
 
-  <script src="../js/pages/torneos.js" defer></script>
-  <script src="../js/components/header.js" defer></script>
+  <!-- Scripts -->
   <script src="../js/sesion.js" defer></script>
-
+  <script src="../js/components/header.js" defer></script>
+  <script src="../js/pages/torneo_detalle.js" defer></script>
 </body>
 </html>
