@@ -2,7 +2,7 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const handlers = require("./handlers");
-const { verificarToken } = require("./auth");
+const { verificarToken, tokenOpcional } = require("./auth");
 const { recibirImagen, CARPETA_SUBIDAS } = require("./subidas");
 
 const app = express();
@@ -31,6 +31,10 @@ app.post("/api/yo/solicitud-organizador", verificarToken, handlers.crearSolicitu
 app.get("/api/yo/solicitud-organizador", verificarToken, handlers.obtenerMiSolicitud);
 app.post("/api/equipos", verificarToken, recibirImagen, handlers.crearEquipo);
 app.get("/api/yo/equipos", verificarToken, handlers.obtenerMisEquipos);
+app.post("/api/equipos/:id/salir", verificarToken, handlers.salirDelEquipo);
+
+//rutas que verifican el toke pero no rechazan la peticion si este esta vencido o alterado
+app.get("/api/equipos/:id", tokenOpcional, handlers.obtenerEquipo);
 
 const PUERTO = process.env.PORT || 3000;
 app.listen(PUERTO, () => {

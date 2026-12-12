@@ -24,7 +24,7 @@ document.addEventListener("DOMContentLoaded", () => {
     tarjeta.querySelector(".equipo-miembros").textContent =
       `${equipo.miembros} ${equipo.miembros === 1 ? "miembro" : "miembros"}`;
     tarjeta.querySelector(".equipo-rol").textContent = equipo.es_lider ? "Líder" : "Miembro";
-    tarjeta.querySelector(".equipo-ver").href = `equipo.html?id=${equipo.id}`;
+    tarjeta.querySelector(".equipo-ver").href = `equipo_detalle.html?id=${equipo.id}`;
 
     const imagen = tarjeta.querySelector(".equipo-imagen");
     const inicial = tarjeta.querySelector(".equipo-inicial");
@@ -59,7 +59,7 @@ document.addEventListener("DOMContentLoaded", () => {
     tarjeta.querySelector(".equipo-nombre").textContent = equipo.nombre;
     tarjeta.querySelector(".equipo-nombre").title = equipo.nombre;
     tarjeta.querySelector(".equipo-miembros").textContent = equipo.es_lider ? `${miembros} · Líder` : miembros;
-    tarjeta.querySelector(".equipo-ver").href = `equipo.html?id=${equipo.id}`;
+    tarjeta.querySelector(".equipo-ver").href = `equipo_detalle.html?id=${equipo.id}`;
 
     // Misma función del perfil: foto si hay, o la primera letra del nombre.
     pintarAvatar(tarjeta.querySelector(".equipo-avatar"), { nick: equipo.nombre, foto: equipo.logo || "" });

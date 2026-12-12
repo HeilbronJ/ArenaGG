@@ -4,9 +4,25 @@
    ===================================================== */
 
 /* ---------- Enlace para volver a Mis equipos ---------- */
-.enlace-volver {
+.detalle-volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   margin-bottom: var(--espacio-m);
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--color-rosa);
+  transition: color 0.3s;
 }
+
+.detalle-volver::before {
+  content: "\2190";
+}
+
+.detalle-volver:hover {
+  color: var(--color-crema);
+}
+
 
 /* ---------- Cuadrícula de miembros ---------- */
 .cuadricula-miembros {

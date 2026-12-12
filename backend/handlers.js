@@ -371,6 +371,47 @@ const subirBanner = crearCambioDeImagen("banner_url");
 const quitarFoto = crearQuitarImagen("foto_url");
 const quitarBanner = crearQuitarImagen("banner_url");
 
+async function traspasarLiderazgos(conexion, usuarioId) {
+  const [liderados] = await conexion.query(
+    `SELECT e.id AS equipo_id, e.nombre
+     FROM equipo_miembros em
+     JOIN equipos e ON e.id = em.equipo_id
+     WHERE em.usuario_id = ? AND em.es_lider = 1 AND em.activo = 1 AND e.activo = 1`,
+    [usuarioId]
+  );
+
+  for (const equipo of liderados) {
+    const [sucesores] = await conexion.query(
+      `SELECT em.usuario_id
+       FROM equipo_miembros em
+       JOIN usuarios u ON u.id = em.usuario_id
+       WHERE em.equipo_id = ? AND em.activo = 1 AND u.activo = 1 AND em.usuario_id <> ?
+       ORDER BY em.unido_en, em.usuario_id
+       LIMIT 1`,
+      [equipo.equipo_id, usuarioId]
+    );
+
+    if (sucesores.length === 0) {
+      await conexion.query("UPDATE equipos SET activo = 0 WHERE id = ?", [equipo.equipo_id]);
+      continue;
+    }
+
+    const nuevoLider = sucesores[0].usuario_id;
+    await conexion.query(
+      "UPDATE equipo_miembros SET es_lider = 0 WHERE equipo_id = ? AND usuario_id = ?",
+      [equipo.equipo_id, usuarioId]
+    );
+    await conexion.query(
+      "UPDATE equipo_miembros SET es_lider = 1 WHERE equipo_id = ? AND usuario_id = ?",
+      [equipo.equipo_id, nuevoLider]
+    );
+    await conexion.query(
+      "INSERT INTO notificaciones (usuario_id, mensaje) VALUES (?, ?)",
+      [nuevoLider, `Ahora eres el líder del equipo ${equipo.nombre}.`]
+    );
+  }
+}
+
 async function desactivarMiCuenta(req, res) {
   try {
     const usuario = await leerCuentaCompleta(req.usuario.id);
@@ -394,8 +435,22 @@ async function desactivarMiCuenta(req, res) {
       }
     }
 
-    await pool.query("UPDATE usuarios SET activo = 0 WHERE id = ?", [req.usuario.id]);
+    // En una sola transacción: se traspasan los liderazgos y se desactiva la cuenta.
+    const conexion = await pool.getConnection();
+    try {
+      await conexion.beginTransaction();
+      await traspasarLiderazgos(conexion, req.usuario.id);
+      await conexion.query("UPDATE usuarios SET activo = 0 WHERE id = ?", [req.usuario.id]);
+      await conexion.commit();
+    } catch (error) {
+      await conexion.rollback();
+      throw error;
+    } finally {
+      conexion.release();
+    }
+
     res.json({ ok: true });
+
   } catch (error) {
     console.error("Error al desactivar la cuenta:", error.message);
     res.status(500).json({ ok: false, mensaje: "Error en el servidor." });
@@ -539,7 +594,8 @@ async function obtenerMisEquipos(req, res) {
   try {
     const [equipos] = await pool.query(
       `SELECT e.id, e.nombre, e.logo_url, e.banner_url, em.es_lider,
-              (SELECT COUNT(*) FROM equipo_miembros m WHERE m.equipo_id = e.id AND m.activo = 1) AS miembros
+              (SELECT COUNT(*) FROM equipo_miembros m JOIN usuarios mu ON mu.id = m.usuario_id
+              WHERE m.equipo_id = e.id AND m.activo = 1 AND mu.activo = 1) AS miembros
        FROM equipo_miembros em
        JOIN equipos e ON e.id = em.equipo_id
        WHERE em.usuario_id = ? AND em.activo = 1 AND e.activo = 1
@@ -564,9 +620,191 @@ async function obtenerMisEquipos(req, res) {
   }
 }
 
+async function obtenerEquipo(req, res) {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id < 1) {
+      return res.status(400).json({ ok: false, mensaje: "Id de equipo no válido." });
+    }
+
+    // 1. El equipo
+    const [equipos] = await pool.query(
+      `SELECT id, nombre, logo_url, banner_url, DATE_FORMAT(creado_en, '%Y-%m-%d') AS creado_en
+       FROM equipos
+       WHERE id = ? AND activo = 1`,
+      [id]
+    );
+    if (equipos.length === 0) {
+      return res.status(404).json({ ok: false, mensaje: "Ese equipo no existe o ya no está disponible." });
+    }
+    const equipo = equipos[0];
+
+    // 2. Miembros activos (primero el líder). Solo se publican nombre y foto, nunca el correo.
+    const [miembros] = await pool.query(
+      `SELECT u.id AS usuario_id, u.nombre_usuario AS nick, u.foto_url, em.es_lider,
+              DATE_FORMAT(em.unido_en, '%Y-%m-%d') AS unido_en
+       FROM equipo_miembros em
+       JOIN usuarios u ON u.id = em.usuario_id
+       WHERE em.equipo_id = ? AND em.activo = 1 AND u.activo = 1
+       ORDER BY em.es_lider DESC, em.unido_en, u.id`,
+      [id]
+    );
+
+    // 3. Estadísticas: se calculan con los partidos jugados, no se guardan.
+    const [partidos] = await pool.query(
+      `SELECT
+         COUNT(*) AS jugados,
+         COALESCE(SUM(CASE
+           WHEN (i.id = p.inscripcion_a AND p.puntaje_a > p.puntaje_b)
+             OR (i.id = p.inscripcion_b AND p.puntaje_b > p.puntaje_a) THEN 1 ELSE 0 END), 0) AS ganados,
+         COALESCE(SUM(CASE WHEN p.puntaje_a = p.puntaje_b THEN 1 ELSE 0 END), 0) AS empatados,
+         COALESCE(SUM(CASE
+           WHEN (i.id = p.inscripcion_a AND p.puntaje_a < p.puntaje_b)
+             OR (i.id = p.inscripcion_b AND p.puntaje_b < p.puntaje_a) THEN 1 ELSE 0 END), 0) AS perdidos
+       FROM inscripciones i
+       JOIN partidos p ON p.inscripcion_a = i.id OR p.inscripcion_b = i.id
+       WHERE i.equipo_id = ? AND i.activo = 1 AND p.jugado = 1`,
+      [id]
+    );
+
+    const [torneos] = await pool.query(
+      "SELECT COUNT(DISTINCT torneo_id) AS total FROM inscripciones WHERE equipo_id = ? AND activo = 1",
+      [id]
+    );
+
+    // 4. Quién pregunta: sale del token (si lo hay) y de la lista de miembros activos.
+    const yo = req.usuario ? miembros.find((m) => m.usuario_id === req.usuario.id) : null;
+
+    res.json({
+      ok: true,
+      equipo: {
+        id: equipo.id,
+        nombre: equipo.nombre,
+        logo: urlPublica(equipo.logo_url),
+        banner: urlPublica(equipo.banner_url),
+        creado_en: equipo.creado_en,
+        miembros_total: miembros.length,
+      },
+      miembros: miembros.map((m) => ({
+        usuario_id: m.usuario_id,
+        nick: m.nick,
+        foto: urlPublica(m.foto_url),
+        es_lider: Boolean(m.es_lider),
+        unido_en: m.unido_en,
+      })),
+      yo: {
+        es_miembro: Boolean(yo),
+        es_lider: Boolean(yo && yo.es_lider),
+      },
+      estadisticas: {
+        torneos: Number(torneos[0].total),
+        jugados: Number(partidos[0].jugados),
+        ganados: Number(partidos[0].ganados),
+        empatados: Number(partidos[0].empatados),
+        perdidos: Number(partidos[0].perdidos),
+      },
+    });
+  } catch (error) {
+    console.error("Error al consultar el equipo:", error.message);
+    res.status(500).json({ ok: false, mensaje: "Error en el servidor." });
+  }
+}
+
+async function salirDelEquipo(req, res) {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id < 1) {
+      return res.status(400).json({ ok: false, mensaje: "Id de equipo no válido." });
+    }
+
+    const usuario = await leerCuentaCompleta(req.usuario.id);
+    if (!usuario || !usuario.activo) {
+      return res.status(403).json({ ok: false, mensaje: "Esta cuenta no está disponible." });
+    }
+
+    // Mi membresía activa en este equipo
+    const [membresias] = await pool.query(
+      `SELECT em.es_lider, e.nombre
+       FROM equipo_miembros em
+       JOIN equipos e ON e.id = em.equipo_id
+       WHERE em.equipo_id = ? AND em.usuario_id = ? AND em.activo = 1 AND e.activo = 1`,
+      [id, req.usuario.id]
+    );
+    if (membresias.length === 0) {
+      return res.status(404).json({ ok: false, mensaje: "No perteneces a este equipo." });
+    }
+    const esLider = Boolean(membresias[0].es_lider);
+    const nombreEquipo = membresias[0].nombre;
+
+    let nuevoLider = null;
+    let equipoDesactivado = false;
+
+    if (esLider) {
+      // Quiénes pueden heredar el liderazgo: miembros activos con la cuenta activa.
+      const [candidatos] = await pool.query(
+        `SELECT em.usuario_id
+         FROM equipo_miembros em
+         JOIN usuarios u ON u.id = em.usuario_id
+         WHERE em.equipo_id = ? AND em.activo = 1 AND u.activo = 1 AND em.usuario_id <> ?`,
+        [id, req.usuario.id]
+      );
+
+      if (candidatos.length === 0) {
+        equipoDesactivado = true;
+      } else {
+        nuevoLider = Number((req.body || {}).nuevo_lider_id);
+        if (!Number.isInteger(nuevoLider)) {
+          return res.status(400).json({ ok: false, mensaje: "Elige quién será el nuevo líder del equipo." });
+        }
+        if (!candidatos.some((c) => c.usuario_id === nuevoLider)) {
+          return res.status(400).json({ ok: false, mensaje: "Ese jugador no es un miembro activo de este equipo." });
+        }
+      }
+    }
+
+    // Transacción: salir, traspasar el liderazgo y avisar, o nada.
+    const conexion = await pool.getConnection();
+    try {
+      await conexion.beginTransaction();
+
+      await conexion.query(
+        "UPDATE equipo_miembros SET activo = 0, es_lider = 0 WHERE equipo_id = ? AND usuario_id = ?",
+        [id, req.usuario.id]
+      );
+
+      if (nuevoLider) {
+        await conexion.query(
+          "UPDATE equipo_miembros SET es_lider = 1 WHERE equipo_id = ? AND usuario_id = ?",
+          [id, nuevoLider]
+        );
+        await conexion.query(
+          "INSERT INTO notificaciones (usuario_id, mensaje) VALUES (?, ?)",
+          [nuevoLider, `${usuario.nombre_usuario} salió de ${nombreEquipo} y te eligió como nuevo líder.`]
+        );
+      }
+
+      if (equipoDesactivado) {
+        await conexion.query("UPDATE equipos SET activo = 0 WHERE id = ?", [id]);
+      }
+
+      await conexion.commit();
+    } catch (error) {
+      await conexion.rollback();
+      throw error;
+    } finally {
+      conexion.release();
+    }
+
+    res.json({ ok: true, equipo_desactivado: equipoDesactivado });
+  } catch (error) {
+    console.error("Error al salir del equipo:", error.message);
+    res.status(500).json({ ok: false, mensaje: "Error en el servidor." });
+  }
+}
+
 module.exports = { 
   obtenerRoles, registrarUsuario, iniciarSesion, obtenerMiCuenta, obtenerJuegos, 
   obtenerTorneos, actualizarMiCuenta, cambiarMiContrasena, subirFoto, quitarFoto,
   subirBanner, quitarBanner, desactivarMiCuenta,crearSolicitudOrganizador, obtenerMiSolicitud,
-  crearEquipo, obtenerMisEquipos
+  crearEquipo, obtenerMisEquipos, obtenerEquipo, salirDelEquipo
 };

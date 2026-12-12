@@ -17,4 +17,18 @@ function verificarToken(req, res, next) {
   }
 }
 
-module.exports = { verificarToken };
+// Como verificarToken, pero sin rechazar: si no hay token o no sirve, la petición sigue como visitante.
+function tokenOpcional(req, res, next) {
+  const [tipo, token] = (req.headers.authorization || "").split(" ");
+
+  if (tipo === "Bearer" && token) {
+    try {
+      req.usuario = jwt.verify(token, process.env.JWT_SECRET);
+    } catch {
+      // Token inválido o vencido: se trata como visitante.
+    }
+  }
+  next();
+}
+
+module.exports = { verificarToken, tokenOpcional };
