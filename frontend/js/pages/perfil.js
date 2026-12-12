@@ -55,32 +55,5 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // ----- Secciones (pestañas) -----
-  // Cada botón con data-pestana="x" muestra el panel con data-panel="x".
-  const pestanas = document.querySelectorAll("[data-pestana]");
-  const paneles = document.querySelectorAll("[data-panel]");
-
-  function mostrarPestana(nombre) {
-    pestanas.forEach((pestana) => {
-      const activa = pestana.dataset.pestana === nombre;
-      pestana.setAttribute("aria-selected", String(activa));
-      pestana.classList.toggle("pestana-activa", activa);
-    });
-    paneles.forEach((panel) => {
-      panel.hidden = panel.dataset.panel !== nombre;
-    });
-  }
-
-  pestanas.forEach((pestana) => {
-    pestana.addEventListener("click", () => {
-      mostrarPestana(pestana.dataset.pestana);
-      // Deja la sección en la dirección (perfil.html#torneos) para que al recargar no se pierda.
-      history.replaceState(null, "", `#${pestana.dataset.pestana}`);
-    });
-  });
-
-  // Abre la sección que pida la dirección (perfil.html#notificaciones) o la primera.
-  const pedida = window.location.hash.slice(1);
-  const existe = Array.from(pestanas).some((pestana) => pestana.dataset.pestana === pedida);
-  mostrarPestana(existe ? pedida : pestanas[0].dataset.pestana);
+  iniciarPestanas();
 });

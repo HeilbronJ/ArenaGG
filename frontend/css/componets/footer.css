@@ -1,5 +1,6 @@
 /* ---------- Pie de página ---------- */
 .pie-sitio {
+  margin-top: var(--espacio-xl);
   padding-top: var(--espacio-xl);
   color: var(--color-rosa);
   background-image: linear-gradient(180deg, var(--color-vino-oscuro) 0%, var(--color-negro) 70%);

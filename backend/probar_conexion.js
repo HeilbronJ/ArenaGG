@@ -1,3 +1,4 @@
+//prueba la conexion dde la bd
 const pool = require("./database/conexion");
 
 (async () => {

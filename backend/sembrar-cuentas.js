@@ -1,3 +1,4 @@
+// mete las cuentas a la bd de fortma rapida
 const bcrypt = require("bcryptjs");
 const pool = require("./database/conexion");
 
