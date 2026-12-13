@@ -7,6 +7,14 @@ const { CARPETA_SUBIDAS } = require("./subidas");
 
 const URL_BASE = process.env.URL_BASE || "http://localhost:3000";
 
+// Error esperado dentro de una transacción: se convierte en una respuesta con su estado.
+class ErrorDeNegocio extends Error {
+  constructor(estado, mensaje) {
+    super(mensaje);
+    this.estado = estado;
+  }
+}
+
 // En la BD se guarda "/uploads/archivo.jpg"; al frontend se le entrega la dirección completa.
 function urlPublica(ruta) {
   return ruta ? `${URL_BASE}${ruta}` : null;
@@ -393,6 +401,7 @@ async function traspasarLiderazgos(conexion, usuarioId) {
 
     if (sucesores.length === 0) {
       await conexion.query("UPDATE equipos SET activo = 0 WHERE id = ?", [equipo.equipo_id]);
+      await retirarEquipoDeTorneosActivos(conexion, equipo.equipo_id);
       continue;
     }
 
@@ -785,6 +794,7 @@ async function salirDelEquipo(req, res) {
 
       if (equipoDesactivado) {
         await conexion.query("UPDATE equipos SET activo = 0 WHERE id = ?", [id]);
+        await retirarEquipoDeTorneosActivos(conexion, id);
       }
 
       await conexion.commit();
@@ -1236,11 +1246,290 @@ async function desactivarEquipo(req, res) {
   }
 }
 
+async function retirarEquipoDeTorneosActivos(conexion, idEquipo) {
+  await conexion.query(
+    `UPDATE inscripciones SET activo = 0
+     WHERE equipo_id = ? AND torneo_id IN (
+       SELECT id FROM torneos WHERE estado = 'publicado' AND (fecha_fin IS NULL OR fecha_fin >= NOW())
+     )`,
+    [idEquipo]
+  );
+}
+
+async function inscribirse(req, res) {
+  try {
+    const idTorneo = Number(req.params.id);
+    if (!Number.isInteger(idTorneo) || idTorneo < 1) {
+      return res.status(400).json({ ok: false, mensaje: "Id de torneo no válido." });
+    }
+
+    const usuario = await leerCuentaCompleta(req.usuario.id);
+    if (!usuario || !usuario.activo) {
+      return res.status(403).json({ ok: false, mensaje: "Esta cuenta no está disponible." });
+    }
+    if (usuario.rol !== "jugador") {
+      return res.status(403).json({ ok: false, mensaje: "Solo las cuentas de jugador pueden inscribirse a torneos." });
+    }
+
+    const conexion = await pool.getConnection();
+    let idInscripcion;
+    try {
+      await conexion.beginTransaction();
+
+      // Se bloquea la fila del torneo: dos inscripciones a la vez no pueden pasarse del cupo.
+      const [torneos] = await conexion.query(
+        `SELECT id, nombre, modalidad, max_participantes, COALESCE(jugadores_por_equipo, 1) AS por_equipo,
+                (NOW() < inscripcion_inicio) AS antes, (NOW() > inscripcion_fin) AS despues
+         FROM torneos
+         WHERE id = ? AND activo = 1 AND estado = 'publicado'
+         FOR UPDATE`,
+        [idTorneo]
+      );
+      if (torneos.length === 0) throw new ErrorDeNegocio(404, "Ese torneo no existe.");
+      const torneo = torneos[0];
+
+      if (torneo.antes) throw new ErrorDeNegocio(409, "Las inscripciones de este torneo todavía no abren.");
+      if (torneo.despues) throw new ErrorDeNegocio(409, "Las inscripciones de este torneo ya cerraron.");
+
+      // Quién se inscribe: el jugador (individual) o su equipo (por equipos). La columna la fijamos nosotros.
+      const esIndividual = torneo.modalidad === "individual";
+      let columna = "usuario_id";
+      let valor = req.usuario.id;
+      let equipo = null;
+
+      if (!esIndividual) {
+        const idEquipo = Number((req.body || {}).equipo_id);
+        if (!Number.isInteger(idEquipo) || idEquipo < 1) {
+          throw new ErrorDeNegocio(400, "Elige con qué equipo quieres inscribirte.");
+        }
+
+        equipo = await equipoDelLider(idEquipo, req.usuario.id);
+        if (!equipo) throw new ErrorDeNegocio(403, "Solo el líder del equipo puede inscribirlo en un torneo.");
+
+        const [miembros] = await conexion.query(
+          `SELECT COUNT(*) AS total
+           FROM equipo_miembros em
+           JOIN usuarios u ON u.id = em.usuario_id
+           WHERE em.equipo_id = ? AND em.activo = 1 AND u.activo = 1`,
+          [idEquipo]
+        );
+        if (miembros[0].total < torneo.por_equipo) {
+          throw new ErrorDeNegocio(
+            409,
+            `Tu equipo necesita al menos ${torneo.por_equipo} miembros para inscribirse y tiene ${miembros[0].total}.`
+          );
+        }
+
+        // Un jugador no puede estar en dos equipos inscritos en el mismo torneo.
+        const [conflicto] = await conexion.query(
+          `SELECT u.nombre_usuario
+           FROM equipo_miembros em
+           JOIN usuarios u ON u.id = em.usuario_id
+           WHERE em.equipo_id = ? AND em.activo = 1
+             AND EXISTS (
+               SELECT 1
+               FROM equipo_miembros otro
+               JOIN inscripciones i ON i.equipo_id = otro.equipo_id AND i.torneo_id = ? AND i.activo = 1
+               WHERE otro.usuario_id = em.usuario_id AND otro.activo = 1 AND otro.equipo_id <> em.equipo_id
+             )
+           LIMIT 1`,
+          [idEquipo, idTorneo]
+        );
+        if (conflicto.length > 0) {
+          throw new ErrorDeNegocio(409, `${conflicto[0].nombre_usuario} ya participa en este torneo con otro equipo.`);
+        }
+
+        columna = "equipo_id";
+        valor = idEquipo;
+      }
+
+      const [previas] = await conexion.query(
+        `SELECT id, activo FROM inscripciones WHERE torneo_id = ? AND ${columna} = ?`,
+        [idTorneo, valor]
+      );
+      if (previas.length > 0 && previas[0].activo) {
+        throw new ErrorDeNegocio(409, esIndividual ? "Ya estás inscrito en este torneo." : "Tu equipo ya está inscrito en este torneo.");
+      }
+
+      const [cupo] = await conexion.query(
+        "SELECT COUNT(*) AS total FROM inscripciones WHERE torneo_id = ? AND activo = 1",
+        [idTorneo]
+      );
+      if (cupo[0].total >= torneo.max_participantes) {
+        throw new ErrorDeNegocio(409, "Este torneo ya está lleno.");
+      }
+
+      if (previas.length > 0) {
+        // Ya estuvo inscrito y se retiró: se reactiva su fila, con la fecha de ahora.
+        await conexion.query("UPDATE inscripciones SET activo = 1, inscrito_en = NOW() WHERE id = ?", [previas[0].id]);
+        idInscripcion = previas[0].id;
+      } else {
+        const [resultado] = await conexion.query(
+          `INSERT INTO inscripciones (torneo_id, ${columna}) VALUES (?, ?)`,
+          [idTorneo, valor]
+        );
+        idInscripcion = resultado.insertId;
+      }
+
+      // Si se inscribió un equipo, el resto de sus miembros recibe un aviso.
+      if (equipo) {
+        await conexion.query(
+          `INSERT INTO notificaciones (usuario_id, mensaje)
+           SELECT usuario_id, ? FROM equipo_miembros WHERE equipo_id = ? AND activo = 1 AND usuario_id <> ?`,
+          [`El líder inscribió a ${equipo.nombre} en el torneo ${torneo.nombre}.`, equipo.id, req.usuario.id]
+        );
+      }
+
+      await conexion.commit();
+    } catch (error) {
+      await conexion.rollback();
+      throw error;
+    } finally {
+      conexion.release();
+    }
+
+    res.status(201).json({ ok: true, inscripcion: { id: idInscripcion, torneo_id: idTorneo } });
+  } catch (error) {
+    if (error instanceof ErrorDeNegocio) {
+      return res.status(error.estado).json({ ok: false, mensaje: error.message });
+    }
+    if (error.code === "ER_DUP_ENTRY") {
+      return res.status(409).json({ ok: false, mensaje: "Ya estás inscrito en este torneo." });
+    }
+    console.error("Error al inscribirse:", error.message);
+    res.status(500).json({ ok: false, mensaje: "Error en el servidor." });
+  }
+}
+
+async function retirarInscripcion(req, res) {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id < 1) {
+      return res.status(400).json({ ok: false, mensaje: "Id de inscripción no válido." });
+    }
+
+    const usuario = await leerCuentaCompleta(req.usuario.id);
+    if (!usuario || !usuario.activo) {
+      return res.status(403).json({ ok: false, mensaje: "Esta cuenta no está disponible." });
+    }
+
+    const [filas] = await pool.query(
+      `SELECT i.usuario_id, i.equipo_id, t.nombre AS torneo, (NOW() >= t.fecha_inicio) AS iniciado
+       FROM inscripciones i
+       JOIN torneos t ON t.id = i.torneo_id
+       WHERE i.id = ? AND i.activo = 1`,
+      [id]
+    );
+    if (filas.length === 0) {
+      return res.status(404).json({ ok: false, mensaje: "Esa inscripción no existe." });
+    }
+    const inscripcion = filas[0];
+
+    // Solo puede retirarla quien inscribió: el propio jugador o el líder del equipo.
+    let equipo = null;
+    if (inscripcion.usuario_id) {
+      if (inscripcion.usuario_id !== req.usuario.id) {
+        return res.status(403).json({ ok: false, mensaje: "Esa inscripción no es tuya." });
+      }
+    } else {
+      equipo = await equipoDelLider(inscripcion.equipo_id, req.usuario.id);
+      if (!equipo) {
+        return res.status(403).json({ ok: false, mensaje: "Solo el líder del equipo puede retirarlo del torneo." });
+      }
+    }
+
+    if (inscripcion.iniciado) {
+      return res.status(409).json({ ok: false, mensaje: "El torneo ya comenzó: no se puede retirar la inscripción." });
+    }
+
+    const conexion = await pool.getConnection();
+    try {
+      await conexion.beginTransaction();
+      await conexion.query("UPDATE inscripciones SET activo = 0 WHERE id = ?", [id]);
+
+      if (equipo) {
+        await conexion.query(
+          `INSERT INTO notificaciones (usuario_id, mensaje)
+           SELECT usuario_id, ? FROM equipo_miembros WHERE equipo_id = ? AND activo = 1 AND usuario_id <> ?`,
+          [`El líder retiró a ${equipo.nombre} del torneo ${inscripcion.torneo}.`, equipo.id, req.usuario.id]
+        );
+      }
+
+      await conexion.commit();
+    } catch (error) {
+      await conexion.rollback();
+      throw error;
+    } finally {
+      conexion.release();
+    }
+
+    res.json({ ok: true });
+  } catch (error) {
+    console.error("Error al retirar la inscripción:", error.message);
+    res.status(500).json({ ok: false, mensaje: "Error en el servidor." });
+  }
+}
+
+// Mis torneos: aquellos en los que estoy inscrito yo o alguno de mis equipos.
+async function obtenerMisInscripciones(req, res) {
+  try {
+    const COLUMNAS = `
+      i.id AS inscripcion_id, t.id AS torneo_id, t.nombre AS torneo, t.modalidad,
+      j.nombre AS juego, j.imagen_url AS imagen,
+      DATE_FORMAT(t.fecha_inicio, '%Y-%m-%d') AS inicia_en,
+      CASE
+        WHEN t.estado = 'finalizado' OR (t.fecha_fin IS NOT NULL AND NOW() > t.fecha_fin) THEN 'finalizado'
+        WHEN NOW() >= t.fecha_inicio THEN 'en_curso'
+        ELSE 'abierto'
+      END AS estado`;
+
+    const [filas] = await pool.query(
+      `SELECT ${COLUMNAS}, NULL AS equipo, (NOW() < t.fecha_inicio) AS puede_retirar
+       FROM inscripciones i
+       JOIN torneos t ON t.id = i.torneo_id AND t.activo = 1
+       JOIN juegos j ON j.id = t.juego_id
+       WHERE i.activo = 1 AND i.usuario_id = ?
+       UNION ALL
+       SELECT ${COLUMNAS}, e.nombre AS equipo, (em.es_lider = 1 AND NOW() < t.fecha_inicio) AS puede_retirar
+       FROM inscripciones i
+       JOIN torneos t ON t.id = i.torneo_id AND t.activo = 1
+       JOIN juegos j ON j.id = t.juego_id
+       JOIN equipos e ON e.id = i.equipo_id AND e.activo = 1
+       JOIN equipo_miembros em ON em.equipo_id = e.id AND em.usuario_id = ? AND em.activo = 1
+       WHERE i.activo = 1
+       ORDER BY inicia_en`,
+      [req.usuario.id, req.usuario.id]
+    );
+
+    res.json({
+      ok: true,
+      inscripciones: filas.map((f) => ({
+        inscripcion_id: f.inscripcion_id,
+        equipo: f.equipo,
+        puede_retirar: Boolean(f.puede_retirar),
+        torneo: {
+          id: f.torneo_id,
+          nombre: f.torneo,
+          modalidad: f.modalidad,
+          juego: f.juego,
+          imagen: f.imagen,
+          inicia_en: f.inicia_en,
+          estado: f.estado,
+        },
+      })),
+    });
+  } catch (error) {
+    console.error("Error al consultar las inscripciones:", error.message);
+    res.status(500).json({ ok: false, mensaje: "Error en el servidor." });
+  }
+}
+
 module.exports = { 
   obtenerRoles, registrarUsuario, iniciarSesion, obtenerMiCuenta, obtenerJuegos, 
   obtenerTorneos, actualizarMiCuenta, cambiarMiContrasena, subirFoto, quitarFoto,
   subirBanner, quitarBanner, desactivarMiCuenta,crearSolicitudOrganizador, obtenerMiSolicitud,
   crearEquipo, obtenerMisEquipos, obtenerEquipo, salirDelEquipo, equipoDelLider, buscarJugadores,
   invitarJugador, obtenerMisInvitaciones, aceptarInvitacion, rechazarInvitacion, exigirLiderDelEquipo,
-  actualizarEquipo, subirLogoEquipo, subirBannerEquipo, quitarLogoEquipo, quitarBannerEquipo, desactivarEquipo, 
+  actualizarEquipo, subirLogoEquipo, subirBannerEquipo, quitarLogoEquipo, quitarBannerEquipo, desactivarEquipo,
+  retirarEquipoDeTorneosActivos, inscribirse, retirarInscripcion, obtenerMisInscripciones
 };

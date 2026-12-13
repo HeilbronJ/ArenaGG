@@ -53,6 +53,11 @@ app.delete("/api/equipos/:id/logo", ...soloLider, handlers.quitarLogoEquipo);
 app.delete("/api/equipos/:id/banner", ...soloLider, handlers.quitarBannerEquipo);
 app.delete("/api/equipos/:id", ...soloLider, handlers.desactivarEquipo);
 
+//retas protegidas de detalle_torneo e inscripciones
+app.post("/api/torneos/:id/inscripciones", verificarToken, handlers.inscribirse);
+app.delete("/api/inscripciones/:id", verificarToken, handlers.retirarInscripcion);
+app.get("/api/yo/inscripciones", verificarToken, handlers.obtenerMisInscripciones);
+
 //rutas que verifican el toke pero no rechazan la peticion si este esta vencido o alterado
 app.get("/api/equipos/:id", tokenOpcional, handlers.obtenerEquipo);
 
