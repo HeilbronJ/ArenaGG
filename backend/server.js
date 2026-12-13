@@ -60,6 +60,7 @@ app.get("/api/yo/inscripciones", verificarToken, handlers.obtenerMisInscripcione
 
 //rutas que verifican el toke pero no rechazan la peticion si este esta vencido o alterado
 app.get("/api/equipos/:id", tokenOpcional, handlers.obtenerEquipo);
+app.get("/api/torneos/:id", tokenOpcional, handlers.obtenerTorneo);
 
 const PUERTO = process.env.PORT || 3000;
 app.listen(PUERTO, () => {

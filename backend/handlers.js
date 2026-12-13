@@ -1524,6 +1524,222 @@ async function obtenerMisInscripciones(req, res) {
   }
 }
 
+// detalle toreno
+async function obtenerTorneo(req, res) {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id < 1) {
+      return res.status(400).json({ ok: false, mensaje: "Id de torneo no válido." });
+    }
+
+    // 1. Información general
+    const [filas] = await pool.query(
+      `SELECT
+         t.id, t.nombre, t.descripcion, t.modalidad,
+         COALESCE(t.jugadores_por_equipo, 1) AS tamano_equipo,
+         t.max_participantes AS cupo, t.organizador_id, t.indicaciones,
+         u.nombre_usuario AS organizador,
+         j.id AS juego_id, j.nombre AS juego, j.categoria, j.imagen_url AS imagen,
+         DATE_FORMAT(t.inscripcion_inicio, '%Y-%m-%d %H:%i:%s') AS inscripcion_inicio,
+         DATE_FORMAT(t.inscripcion_fin, '%Y-%m-%d %H:%i:%s') AS inscripcion_fin,
+         DATE_FORMAT(t.fecha_inicio, '%Y-%m-%d %H:%i:%s') AS fecha_inicio,
+         DATE_FORMAT(t.fecha_fin, '%Y-%m-%d %H:%i:%s') AS fecha_fin,
+         (NOW() >= t.fecha_inicio) AS iniciado,
+         CASE
+           WHEN NOW() < t.inscripcion_inicio THEN 'proxima'
+           WHEN NOW() > t.inscripcion_fin THEN 'cerrada'
+           ELSE 'abierta'
+         END AS inscripcion_fase,
+         CASE
+           WHEN t.estado = 'finalizado' OR (t.fecha_fin IS NOT NULL AND NOW() > t.fecha_fin) THEN 'finalizado'
+           WHEN NOW() >= t.fecha_inicio THEN 'en_curso'
+           ELSE 'abierto'
+         END AS estado
+       FROM torneos t
+       JOIN juegos j ON j.id = t.juego_id
+       JOIN usuarios u ON u.id = t.organizador_id
+       WHERE t.id = ? AND t.activo = 1 AND t.estado IN ('publicado', 'finalizado')`,
+      [id]
+    );
+    if (filas.length === 0) {
+      return res.status(404).json({ ok: false, mensaje: "Ese torneo no existe." });
+    }
+    const t = filas[0];
+
+    // 2. Participantes inscritos (equipos o jugadores, según la modalidad)
+    const [participantes] = await pool.query(
+      `SELECT i.id AS inscripcion_id,
+              COALESCE(e.nombre, u.nombre_usuario) AS nombre,
+              COALESCE(e.logo_url, u.foto_url) AS imagen
+       FROM inscripciones i
+       LEFT JOIN equipos e ON e.id = i.equipo_id
+       LEFT JOIN usuarios u ON u.id = i.usuario_id
+       WHERE i.torneo_id = ? AND i.activo = 1
+       ORDER BY i.inscrito_en, i.id`,
+      [id]
+    );
+
+    // 3. Calendario de partidos
+    const [partidos] = await pool.query(
+      `SELECT p.id, p.ronda, p.jugado, p.puntaje_a, p.puntaje_b,
+              p.inscripcion_a, p.inscripcion_b,
+              DATE_FORMAT(p.fecha_hora, '%Y-%m-%d %H:%i:%s') AS fecha_hora,
+              COALESCE(ea.nombre, ua.nombre_usuario) AS nombre_a,
+              COALESCE(eb.nombre, ub.nombre_usuario) AS nombre_b
+       FROM partidos p
+       JOIN inscripciones ia ON ia.id = p.inscripcion_a
+       LEFT JOIN equipos ea ON ea.id = ia.equipo_id
+       LEFT JOIN usuarios ua ON ua.id = ia.usuario_id
+       JOIN inscripciones ib ON ib.id = p.inscripcion_b
+       LEFT JOIN equipos eb ON eb.id = ib.equipo_id
+       LEFT JOIN usuarios ub ON ub.id = ib.usuario_id
+       WHERE p.torneo_id = ?
+       ORDER BY p.fecha_hora, p.id`,
+      [id]
+    );
+
+    // 4. Tabla de posiciones: se calcula con los partidos jugados (victoria 3, empate 1)
+    const tabla = new Map(
+      participantes.map((p) => [
+        p.inscripcion_id,
+        { inscripcion_id: p.inscripcion_id, nombre: p.nombre, pj: 0, g: 0, e: 0, p: 0, pts: 0 },
+      ])
+    );
+
+    for (const partido of partidos) {
+      if (!partido.jugado) continue;
+      const a = tabla.get(partido.inscripcion_a);
+      const b = tabla.get(partido.inscripcion_b);
+      if (!a || !b) continue; // alguno se retiró del torneo
+
+      a.pj++;
+      b.pj++;
+      if (partido.puntaje_a > partido.puntaje_b) {
+        a.g++; a.pts += 3; b.p++;
+      } else if (partido.puntaje_a < partido.puntaje_b) {
+        b.g++; b.pts += 3; a.p++;
+      } else {
+        a.e++; b.e++; a.pts++; b.pts++;
+      }
+    }
+
+    const posiciones = [...tabla.values()].sort(
+      (x, y) => y.pts - x.pts || y.g - x.g || x.nombre.localeCompare(y.nombre)
+    );
+
+    // 5. Quién pregunta y qué puede hacer (sale del token, si lo hay)
+    let cuenta = null;
+    if (req.usuario) {
+      const c = await leerCuentaCompleta(req.usuario.id);
+      if (c && c.activo) cuenta = c;
+    }
+
+    const yo = {
+      sesion: Boolean(cuenta),
+      es_jugador: Boolean(cuenta && cuenta.rol === "jugador"),
+      es_organizador: Boolean(cuenta && t.organizador_id === req.usuario.id),
+      participa: false,
+      inscripcion: null,
+      equipos_elegibles: [],
+    };
+
+    if (cuenta) {
+      if (t.modalidad === "individual") {
+        const [mias] = await pool.query(
+          "SELECT id FROM inscripciones WHERE torneo_id = ? AND usuario_id = ? AND activo = 1",
+          [id, req.usuario.id]
+        );
+        if (mias.length > 0) {
+          yo.inscripcion = { id: mias[0].id, equipo: null, puede_retirar: !t.iniciado };
+        }
+      } else {
+        // La inscripción de un equipo mío (solo puede haber una por torneo).
+        const [mias] = await pool.query(
+          `SELECT i.id, e.nombre, em.es_lider
+           FROM inscripciones i
+           JOIN equipos e ON e.id = i.equipo_id
+           JOIN equipo_miembros em ON em.equipo_id = e.id AND em.usuario_id = ? AND em.activo = 1
+           WHERE i.torneo_id = ? AND i.activo = 1
+           LIMIT 1`,
+          [req.usuario.id, id]
+        );
+        if (mias.length > 0) {
+          yo.inscripcion = {
+            id: mias[0].id,
+            equipo: mias[0].nombre,
+            puede_retirar: Boolean(mias[0].es_lider) && !t.iniciado,
+          };
+        }
+
+        // Los equipos que lidero: de entre ellos elegiré cuál inscribir.
+        if (yo.es_jugador) {
+          const [equipos] = await pool.query(
+            `SELECT e.id, e.nombre, e.logo_url,
+                    (SELECT COUNT(*) FROM equipo_miembros m JOIN usuarios mu ON mu.id = m.usuario_id
+                     WHERE m.equipo_id = e.id AND m.activo = 1 AND mu.activo = 1) AS miembros,
+                    EXISTS (SELECT 1 FROM inscripciones i
+                            WHERE i.torneo_id = ? AND i.equipo_id = e.id AND i.activo = 1) AS inscrito
+             FROM equipo_miembros em
+             JOIN equipos e ON e.id = em.equipo_id AND e.activo = 1
+             WHERE em.usuario_id = ? AND em.es_lider = 1 AND em.activo = 1
+             ORDER BY e.nombre`,
+            [id, req.usuario.id]
+          );
+          yo.equipos_elegibles = equipos.map((e) => ({
+            id: e.id,
+            nombre: e.nombre,
+            logo: urlPublica(e.logo_url),
+            miembros: e.miembros,
+            cumple_tamano: e.miembros >= t.tamano_equipo,
+            inscrito: Boolean(e.inscrito),
+          }));
+        }
+      }
+    }
+    yo.participa = yo.inscripcion !== null;
+
+    // Las indicaciones solo las ven los participantes, el organizador y un admin.
+    const veIndicaciones = yo.participa || yo.es_organizador || Boolean(cuenta && cuenta.rol === "admin");
+
+    res.json({
+      ok: true,
+      torneo: {
+        id: t.id,
+        nombre: t.nombre,
+        descripcion: t.descripcion,
+        modalidad: t.modalidad,
+        tamano_equipo: t.tamano_equipo,
+        cupo: t.cupo,
+        inscritos: participantes.length,
+        lleno: participantes.length >= t.cupo,
+        organizador: t.organizador,
+        juego_id: t.juego_id,
+        juego: t.juego,
+        categoria: t.categoria,
+        imagen: t.imagen,
+        inscripcion_inicio: t.inscripcion_inicio,
+        inscripcion_fin: t.inscripcion_fin,
+        fecha_inicio: t.fecha_inicio,
+        fecha_fin: t.fecha_fin,
+        inscripcion_fase: t.inscripcion_fase,
+        estado: t.estado,
+        indicaciones: veIndicaciones ? t.indicaciones : null,
+      },
+      participantes: participantes.map((p) => ({
+        inscripcion_id: p.inscripcion_id,
+        nombre: p.nombre,
+        imagen: urlPublica(p.imagen),
+      })),
+      partidos,
+      posiciones,
+      yo,
+    });
+  } catch (error) {
+    console.error("Error al consultar el torneo:", error.message);
+    res.status(500).json({ ok: false, mensaje: "Error en el servidor." });
+  }
+}
+
 module.exports = { 
   obtenerRoles, registrarUsuario, iniciarSesion, obtenerMiCuenta, obtenerJuegos, 
   obtenerTorneos, actualizarMiCuenta, cambiarMiContrasena, subirFoto, quitarFoto,
@@ -1531,5 +1747,5 @@ module.exports = {
   crearEquipo, obtenerMisEquipos, obtenerEquipo, salirDelEquipo, equipoDelLider, buscarJugadores,
   invitarJugador, obtenerMisInvitaciones, aceptarInvitacion, rechazarInvitacion, exigirLiderDelEquipo,
   actualizarEquipo, subirLogoEquipo, subirBannerEquipo, quitarLogoEquipo, quitarBannerEquipo, desactivarEquipo,
-  retirarEquipoDeTorneosActivos, inscribirse, retirarInscripcion, obtenerMisInscripciones
+  retirarEquipoDeTorneosActivos, inscribirse, retirarInscripcion, obtenerMisInscripciones, obtenerTorneo
 };
