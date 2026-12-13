@@ -222,6 +222,26 @@
   }
 }
 
+/* ---------- Invitaciones a equipos (pestaña Notificaciones del perfil) ---------- */
+.lista-invitaciones {
+  display: grid;
+  gap: var(--espacio-m);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.invitacion-tarjeta {
+  flex-wrap: wrap;
+}
+
+.invitacion-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
 /* Hace que el atributo hidden oculte aunque el elemento tenga display.
    Debe ir al final y cubre también los atributos propios de esta página. */
 [hidden],

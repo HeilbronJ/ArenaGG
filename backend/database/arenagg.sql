@@ -69,6 +69,7 @@ CREATE TABLE equipo_invitaciones (
   estado         ENUM('pendiente','aceptada','rechazada','cancelada') NOT NULL DEFAULT 'pendiente',
   creada_en      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   respondida_en  DATETIME NULL,
+  pendiente_de INT UNSIGNED GENERATED ALWAYS AS (IF(estado = 'pendiente', invitado_id, NULL)) VIRTUAL,
   FOREIGN KEY (equipo_id)    REFERENCES equipos(id),
   FOREIGN KEY (invitado_id)  REFERENCES usuarios(id),
   FOREIGN KEY (invitador_id) REFERENCES usuarios(id)
@@ -219,3 +220,4 @@ CREATE INDEX idx_partidos_torneo ON partidos (torneo_id, fecha_hora);
 CREATE INDEX idx_monedas_usuario ON monedas_movimientos (usuario_id, creado_en);
 CREATE INDEX idx_invitaciones_invitado ON equipo_invitaciones (invitado_id, estado);
 CREATE INDEX idx_solicitudes_estado ON solicitudes_organizador (estado, creada_en);
+CREATE UNIQUE INDEX uq_invitacion_pendiente ON equipo_invitaciones (equipo_id, pendiente_de);

@@ -3,6 +3,7 @@ const express = require("express");
 const cors = require("cors");
 const handlers = require("./handlers");
 const { verificarToken, tokenOpcional } = require("./auth");
+const soloLider = [verificarToken, handlers.exigirLiderDelEquipo];
 const { recibirImagen, CARPETA_SUBIDAS } = require("./subidas");
 
 const app = express();
@@ -18,7 +19,7 @@ app.get("/api/juegos", handlers.obtenerJuegos);
 app.get("/api/torneos", handlers.obtenerTorneos);
 app.use("/uploads", express.static(CARPETA_SUBIDAS));
 
-//rutas protegidas
+//rutas protegidas de configuracio perfil
 app.get("/api/yo", verificarToken, handlers.obtenerMiCuenta);
 app.put("/api/yo", verificarToken, handlers.actualizarMiCuenta);
 app.put("/api/yo/contrasena", verificarToken, handlers.cambiarMiContrasena);
@@ -27,11 +28,30 @@ app.put("/api/yo/banner", verificarToken, recibirImagen, handlers.subirBanner);
 app.delete("/api/yo/foto", verificarToken, handlers.quitarFoto);
 app.delete("/api/yo/banner", verificarToken, handlers.quitarBanner);
 app.delete("/api/yo", verificarToken, handlers.desactivarMiCuenta);
+
+// rutas protegidas solicitud organizador 
 app.post("/api/yo/solicitud-organizador", verificarToken, handlers.crearSolicitudOrganizador);
 app.get("/api/yo/solicitud-organizador", verificarToken, handlers.obtenerMiSolicitud);
+
+//rutas potegidas relacionadas a la admiistracion de mis equipos
 app.post("/api/equipos", verificarToken, recibirImagen, handlers.crearEquipo);
 app.get("/api/yo/equipos", verificarToken, handlers.obtenerMisEquipos);
 app.post("/api/equipos/:id/salir", verificarToken, handlers.salirDelEquipo);
+app.get("/api/equipos/:id/buscar-jugadores", verificarToken, handlers.buscarJugadores);
+app.post("/api/equipos/:id/invitaciones", verificarToken, handlers.invitarJugador);
+app.get("/api/yo/invitaciones", verificarToken, handlers.obtenerMisInvitaciones);
+
+// rutas protegidarelacionadas a aceptar o rechazar uan invitacion de equipo
+app.post("/api/invitaciones/:id/aceptar", verificarToken, handlers.aceptarInvitacion);
+app.post("/api/invitaciones/:id/rechazar", verificarToken, handlers.rechazarInvitacion);
+
+//rutas de configuracion equipo (solo lider)
+app.put("/api/equipos/:id", ...soloLider, handlers.actualizarEquipo);
+app.put("/api/equipos/:id/logo", ...soloLider, recibirImagen, handlers.subirLogoEquipo);
+app.put("/api/equipos/:id/banner", ...soloLider, recibirImagen, handlers.subirBannerEquipo);
+app.delete("/api/equipos/:id/logo", ...soloLider, handlers.quitarLogoEquipo);
+app.delete("/api/equipos/:id/banner", ...soloLider, handlers.quitarBannerEquipo);
+app.delete("/api/equipos/:id", ...soloLider, handlers.desactivarEquipo);
 
 //rutas que verifican el toke pero no rechazan la peticion si este esta vencido o alterado
 app.get("/api/equipos/:id", tokenOpcional, handlers.obtenerEquipo);

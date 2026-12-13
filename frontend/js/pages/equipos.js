@@ -207,6 +207,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  document.addEventListener("equipos-cambiados", cargarEquipos);
   document.addEventListener("sesion-cambiada", actualizarBoton);
   actualizarBoton();
   cargarEquipos();

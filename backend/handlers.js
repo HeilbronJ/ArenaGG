@@ -802,9 +802,445 @@ async function salirDelEquipo(req, res) {
   }
 }
 
+async function equipoDelLider(idEquipo, usuarioId) {
+  const [filas] = await pool.query(
+    `SELECT e.id, e.nombre
+     FROM equipos e
+     JOIN equipo_miembros em ON em.equipo_id = e.id
+     WHERE e.id = ? AND e.activo = 1 AND em.usuario_id = ? AND em.es_lider = 1 AND em.activo = 1`,
+    [idEquipo, usuarioId]
+  );
+  return filas[0] || null;
+}
+
+async function buscarJugadores(req, res) {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id < 1) {
+      return res.status(400).json({ ok: false, mensaje: "Id de equipo no válido." });
+    }
+
+    const texto = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 30) : "";
+    if (texto.length < 2) {
+      return res.status(400).json({ ok: false, mensaje: "Escribe al menos 2 letras del nombre de usuario." });
+    }
+
+    const usuario = await leerCuentaCompleta(req.usuario.id);
+    if (!usuario || !usuario.activo) {
+      return res.status(403).json({ ok: false, mensaje: "Esta cuenta no está disponible." });
+    }
+    if (!(await equipoDelLider(id, req.usuario.id))) {
+      return res.status(403).json({ ok: false, mensaje: "Solo el líder del equipo puede invitar jugadores." });
+    }
+
+    // Se escapan % y _ para que se busquen como letras normales.
+    const patron = `%${texto.replace(/[\\%_]/g, "\\$&")}%`;
+
+    const [jugadores] = await pool.query(
+      `SELECT u.id AS usuario_id, u.nombre_usuario AS nick, u.foto_url,
+              EXISTS (SELECT 1 FROM equipo_invitaciones i
+                      WHERE i.equipo_id = ? AND i.invitado_id = u.id AND i.estado = 'pendiente') AS invitado
+       FROM usuarios u
+       JOIN roles r ON r.id = u.rol_id
+       WHERE r.nombre = 'jugador' AND u.activo = 1 AND u.nombre_usuario LIKE ?
+         AND u.id NOT IN (SELECT usuario_id FROM equipo_miembros WHERE equipo_id = ? AND activo = 1)
+       ORDER BY u.nombre_usuario
+       LIMIT 8`,
+      [id, patron, id]
+    );
+
+    res.json({
+      ok: true,
+      jugadores: jugadores.map((j) => ({
+        usuario_id: j.usuario_id,
+        nick: j.nick,
+        foto: urlPublica(j.foto_url),
+        invitado: Boolean(j.invitado),
+      })),
+    });
+  } catch (error) {
+    console.error("Error al buscar jugadores:", error.message);
+    res.status(500).json({ ok: false, mensaje: "Error en el servidor." });
+  }
+}
+
+async function invitarJugador(req, res) {
+  const MENSAJE_REPETIDA = "Ya enviaste una invitación a ese jugador.";
+
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id < 1) {
+      return res.status(400).json({ ok: false, mensaje: "Id de equipo no válido." });
+    }
+
+    const invitadoId = Number((req.body || {}).usuario_id);
+    if (!Number.isInteger(invitadoId) || invitadoId < 1) {
+      return res.status(400).json({ ok: false, mensaje: "Elige a qué jugador quieres invitar." });
+    }
+
+    const lider = await leerCuentaCompleta(req.usuario.id);
+    if (!lider || !lider.activo) {
+      return res.status(403).json({ ok: false, mensaje: "Esta cuenta no está disponible." });
+    }
+    const equipo = await equipoDelLider(id, req.usuario.id);
+    if (!equipo) {
+      return res.status(403).json({ ok: false, mensaje: "Solo el líder del equipo puede invitar jugadores." });
+    }
+
+    // El invitado debe ser un jugador con la cuenta activa.
+    const [candidatos] = await pool.query(
+      `SELECT u.id FROM usuarios u JOIN roles r ON r.id = u.rol_id
+       WHERE u.id = ? AND u.activo = 1 AND r.nombre = 'jugador'`,
+      [invitadoId]
+    );
+    if (candidatos.length === 0) {
+      return res.status(404).json({ ok: false, mensaje: "Ese jugador no está disponible." });
+    }
+
+    const [miembros] = await pool.query(
+      "SELECT 1 FROM equipo_miembros WHERE equipo_id = ? AND usuario_id = ? AND activo = 1",
+      [id, invitadoId]
+    );
+    if (miembros.length > 0) {
+      return res.status(409).json({ ok: false, mensaje: "Ese jugador ya es miembro del equipo." });
+    }
+
+    const [pendientes] = await pool.query(
+      "SELECT id FROM equipo_invitaciones WHERE equipo_id = ? AND invitado_id = ? AND estado = 'pendiente'",
+      [id, invitadoId]
+    );
+    if (pendientes.length > 0) {
+      return res.status(409).json({ ok: false, mensaje: MENSAJE_REPETIDA });
+    }
+
+    // La invitación y el aviso al jugador se guardan juntos, o ninguno.
+    const conexion = await pool.getConnection();
+    let idInvitacion;
+    try {
+      await conexion.beginTransaction();
+      const [resultado] = await conexion.query(
+        "INSERT INTO equipo_invitaciones (equipo_id, invitado_id, invitador_id) VALUES (?, ?, ?)",
+        [id, invitadoId, req.usuario.id]
+      );
+      idInvitacion = resultado.insertId;
+      await conexion.query(
+        "INSERT INTO notificaciones (usuario_id, mensaje) VALUES (?, ?)",
+        [invitadoId, `${lider.nombre_usuario} te invitó al equipo ${equipo.nombre}.`]
+      );
+      await conexion.commit();
+    } catch (error) {
+      await conexion.rollback();
+      throw error;
+    } finally {
+      conexion.release();
+    }
+
+    res.status(201).json({ ok: true, invitacion: { id: idInvitacion, estado: "pendiente" } });
+  } catch (error) {
+    // Dos invitaciones en el mismo instante: el UNIQUE de la tabla es la última barrera.
+    if (error.code === "ER_DUP_ENTRY") {
+      return res.status(409).json({ ok: false, mensaje: MENSAJE_REPETIDA });
+    }
+    console.error("Error al invitar al jugador:", error.message);
+    res.status(500).json({ ok: false, mensaje: "Error en el servidor." });
+  }
+}
+
+async function obtenerMisInvitaciones(req, res) {
+  try {
+    const [filas] = await pool.query(
+      `SELECT i.id, e.id AS equipo_id, e.nombre AS equipo, e.logo_url,
+              u.nombre_usuario AS invitador,
+              DATE_FORMAT(i.creada_en, '%Y-%m-%d %H:%i:%s') AS creada_en
+       FROM equipo_invitaciones i
+       JOIN equipos e ON e.id = i.equipo_id AND e.activo = 1
+       JOIN usuarios u ON u.id = i.invitador_id
+       WHERE i.invitado_id = ? AND i.estado = 'pendiente'
+       ORDER BY i.creada_en DESC, i.id DESC`,
+      [req.usuario.id]
+    );
+
+    res.json({
+      ok: true,
+      invitaciones: filas.map((f) => ({
+        id: f.id,
+        invitador: f.invitador,
+        creada_en: f.creada_en,
+        equipo: { id: f.equipo_id, nombre: f.equipo, logo: urlPublica(f.logo_url) },
+      })),
+    });
+  } catch (error) {
+    console.error("Error al consultar las invitaciones:", error.message);
+    res.status(500).json({ ok: false, mensaje: "Error en el servidor." });
+  }
+}
+
+async function aceptarInvitacion(req, res) {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id < 1) {
+      return res.status(400).json({ ok: false, mensaje: "Id de invitación no válido." });
+    }
+
+    const usuario = await leerCuentaCompleta(req.usuario.id);
+    if (!usuario || !usuario.activo) {
+      return res.status(403).json({ ok: false, mensaje: "Esta cuenta no está disponible." });
+    }
+
+    // Solo el invitado puede responder, y solo mientras la invitación siga pendiente.
+    const [filas] = await pool.query(
+      `SELECT i.equipo_id, i.invitador_id, e.nombre AS equipo, e.activo AS equipo_activo
+       FROM equipo_invitaciones i
+       JOIN equipos e ON e.id = i.equipo_id
+       WHERE i.id = ? AND i.invitado_id = ? AND i.estado = 'pendiente'`,
+      [id, req.usuario.id]
+    );
+    if (filas.length === 0) {
+      return res.status(404).json({ ok: false, mensaje: "Esa invitación no existe o ya fue respondida." });
+    }
+    const invitacion = filas[0];
+
+    // Si el equipo se desactivó mientras tanto, la invitación se cancela.
+    if (!invitacion.equipo_activo) {
+      await pool.query(
+        "UPDATE equipo_invitaciones SET estado = 'cancelada', respondida_en = NOW() WHERE id = ?",
+        [id]
+      );
+      return res.status(409).json({ ok: false, mensaje: "Ese equipo ya no está disponible." });
+    }
+
+    let aceptada = false;
+    const conexion = await pool.getConnection();
+    try {
+      await conexion.beginTransaction();
+
+      // Se marca solo si sigue pendiente: evita aceptarla dos veces a la vez.
+      const [marca] = await conexion.query(
+        "UPDATE equipo_invitaciones SET estado = 'aceptada', respondida_en = NOW() WHERE id = ? AND invitado_id = ? AND estado = 'pendiente'",
+        [id, req.usuario.id]
+      );
+      aceptada = marca.affectedRows === 1;
+
+      if (aceptada) {
+        const [miembro] = await conexion.query(
+          "SELECT activo FROM equipo_miembros WHERE equipo_id = ? AND usuario_id = ? FOR UPDATE",
+          [invitacion.equipo_id, req.usuario.id]
+        );
+
+        if (miembro.length === 0) {
+          await conexion.query(
+            "INSERT INTO equipo_miembros (equipo_id, usuario_id, es_lider) VALUES (?, ?, 0)",
+            [invitacion.equipo_id, req.usuario.id]
+          );
+        } else if (!miembro[0].activo) {
+          // Ya estuvo en el equipo y salió: se reactiva su fila, con la fecha de ahora y sin liderazgo.
+          await conexion.query(
+            "UPDATE equipo_miembros SET activo = 1, es_lider = 0, unido_en = NOW() WHERE equipo_id = ? AND usuario_id = ?",
+            [invitacion.equipo_id, req.usuario.id]
+          );
+        }
+
+        await conexion.query(
+          "INSERT INTO notificaciones (usuario_id, mensaje) VALUES (?, ?)",
+          [invitacion.invitador_id, `${usuario.nombre_usuario} aceptó tu invitación a ${invitacion.equipo}.`]
+        );
+      }
+
+      await conexion.commit();
+    } catch (error) {
+      await conexion.rollback();
+      throw error;
+    } finally {
+      conexion.release();
+    }
+
+    if (!aceptada) {
+      return res.status(409).json({ ok: false, mensaje: "Esa invitación ya fue respondida." });
+    }
+
+    res.json({ ok: true, equipo: { id: invitacion.equipo_id, nombre: invitacion.equipo } });
+  } catch (error) {
+    console.error("Error al aceptar la invitación:", error.message);
+    res.status(500).json({ ok: false, mensaje: "Error en el servidor." });
+  }
+}
+
+async function rechazarInvitacion(req, res) {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id < 1) {
+      return res.status(400).json({ ok: false, mensaje: "Id de invitación no válido." });
+    }
+
+    const usuario = await leerCuentaCompleta(req.usuario.id);
+    if (!usuario || !usuario.activo) {
+      return res.status(403).json({ ok: false, mensaje: "Esta cuenta no está disponible." });
+    }
+
+    const [resultado] = await pool.query(
+      "UPDATE equipo_invitaciones SET estado = 'rechazada', respondida_en = NOW() WHERE id = ? AND invitado_id = ? AND estado = 'pendiente'",
+      [id, req.usuario.id]
+    );
+    if (resultado.affectedRows === 0) {
+      return res.status(404).json({ ok: false, mensaje: "Esa invitación no existe o ya fue respondida." });
+    }
+
+    res.json({ ok: true });
+  } catch (error) {
+    console.error("Error al rechazar la invitación:", error.message);
+    res.status(500).json({ ok: false, mensaje: "Error en el servidor." });
+  }
+}
+
+// configuracion de equipo
+// Guardia: solo deja pasar al líder (con la cuenta activa) del equipo de la dirección.
+// Va ANTES de recibir archivos, así quien no es líder ni siquiera logra guardar uno en el disco.
+async function exigirLiderDelEquipo(req, res, next) {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id < 1) {
+      return res.status(400).json({ ok: false, mensaje: "Id de equipo no válido." });
+    }
+
+    const usuario = await leerCuentaCompleta(req.usuario.id);
+    if (!usuario || !usuario.activo) {
+      return res.status(403).json({ ok: false, mensaje: "Esta cuenta no está disponible." });
+    }
+
+    const equipo = await equipoDelLider(id, req.usuario.id);
+    if (!equipo) {
+      return res.status(403).json({ ok: false, mensaje: "Solo el líder del equipo puede hacer este cambio." });
+    }
+
+    req.equipo = equipo;
+    next();
+  } catch (error) {
+    console.error("Error al comprobar el liderazgo:", error.message);
+    res.status(500).json({ ok: false, mensaje: "Error en el servidor." });
+  }
+}
+
+// Los datos del equipo que se devuelven después de cada cambio.
+async function leerEquipoPublico(id) {
+  const [filas] = await pool.query("SELECT id, nombre, logo_url, banner_url FROM equipos WHERE id = ?", [id]);
+  const e = filas[0];
+  return { id: e.id, nombre: e.nombre, logo: urlPublica(e.logo_url), banner: urlPublica(e.banner_url) };
+}
+
+async function actualizarEquipo(req, res) {
+  try {
+    const nombre = typeof (req.body || {}).nombre === "string" ? req.body.nombre.trim() : "";
+    if (nombre.length < 3 || nombre.length > 50) {
+      return res.status(400).json({ ok: false, mensaje: "El nombre del equipo debe tener entre 3 y 50 caracteres." });
+    }
+
+    const [repetidos] = await pool.query("SELECT id FROM equipos WHERE nombre = ? AND id <> ?", [nombre, req.equipo.id]);
+    if (repetidos.length > 0) {
+      return res.status(409).json({ ok: false, mensaje: "Ese nombre de equipo ya está en uso." });
+    }
+
+    await pool.query("UPDATE equipos SET nombre = ? WHERE id = ?", [nombre, req.equipo.id]);
+    res.json({ ok: true, equipo: await leerEquipoPublico(req.equipo.id) });
+  } catch (error) {
+    if (error.code === "ER_DUP_ENTRY") {
+      return res.status(409).json({ ok: false, mensaje: "Ese nombre de equipo ya está en uso." });
+    }
+    console.error("Error al actualizar el equipo:", error.message);
+    res.status(500).json({ ok: false, mensaje: "Error en el servidor." });
+  }
+}
+
+// Una sola función sirve para el logo y el banner: solo cambia la columna (la fijamos nosotros, no el usuario).
+function crearCambioDeImagenEquipo(columna) {
+  return async (req, res) => {
+    const archivoNuevo = req.file ? `/uploads/${req.file.filename}` : null;
+    try {
+      if (!archivoNuevo) {
+        return res.status(400).json({ ok: false, mensaje: "Debes enviar una imagen JPG, PNG o WebP." });
+      }
+
+      const [filas] = await pool.query(`SELECT ${columna} AS anterior FROM equipos WHERE id = ?`, [req.equipo.id]);
+      await pool.query(`UPDATE equipos SET ${columna} = ? WHERE id = ?`, [archivoNuevo, req.equipo.id]);
+      borrarArchivoSubido(filas[0].anterior);
+
+      res.json({ ok: true, equipo: await leerEquipoPublico(req.equipo.id) });
+    } catch (error) {
+      borrarArchivoSubido(archivoNuevo);
+      console.error("Error al cambiar la imagen del equipo:", error.message);
+      res.status(500).json({ ok: false, mensaje: "Error en el servidor." });
+    }
+  };
+}
+
+function crearQuitarImagenEquipo(columna) {
+  return async (req, res) => {
+    try {
+      const [filas] = await pool.query(`SELECT ${columna} AS anterior FROM equipos WHERE id = ?`, [req.equipo.id]);
+      await pool.query(`UPDATE equipos SET ${columna} = NULL WHERE id = ?`, [req.equipo.id]);
+      borrarArchivoSubido(filas[0].anterior);
+
+      res.json({ ok: true, equipo: await leerEquipoPublico(req.equipo.id) });
+    } catch (error) {
+      console.error("Error al quitar la imagen del equipo:", error.message);
+      res.status(500).json({ ok: false, mensaje: "Error en el servidor." });
+    }
+  };
+}
+
+const subirLogoEquipo = crearCambioDeImagenEquipo("logo_url");
+const subirBannerEquipo = crearCambioDeImagenEquipo("banner_url");
+const quitarLogoEquipo = crearQuitarImagenEquipo("logo_url");
+const quitarBannerEquipo = crearQuitarImagenEquipo("banner_url");
+
+async function desactivarEquipo(req, res) {
+  try {
+    // No se puede desactivar mientras esté inscrito en un torneo que aún no termina.
+    const [torneos] = await pool.query(
+      `SELECT t.nombre
+       FROM inscripciones i
+       JOIN torneos t ON t.id = i.torneo_id
+       WHERE i.equipo_id = ? AND i.activo = 1 AND t.activo = 1 AND t.estado = 'publicado'
+         AND (t.fecha_fin IS NULL OR t.fecha_fin >= NOW())
+       LIMIT 1`,
+      [req.equipo.id]
+    );
+    if (torneos.length > 0) {
+      return res.status(409).json({
+        ok: false,
+        mensaje: `El equipo está inscrito en el torneo ${torneos[0].nombre}, que aún no termina. Retira la inscripción antes de desactivarlo.`,
+      });
+    }
+
+    // Se desactiva el equipo y se avisa a los demás miembros, o no se hace nada.
+    const conexion = await pool.getConnection();
+    try {
+      await conexion.beginTransaction();
+      await conexion.query("UPDATE equipos SET activo = 0 WHERE id = ?", [req.equipo.id]);
+      await conexion.query(
+        `INSERT INTO notificaciones (usuario_id, mensaje)
+         SELECT usuario_id, ? FROM equipo_miembros WHERE equipo_id = ? AND activo = 1 AND usuario_id <> ?`,
+        [`El líder desactivó el equipo ${req.equipo.nombre}.`, req.equipo.id, req.usuario.id]
+      );
+      await conexion.commit();
+    } catch (error) {
+      await conexion.rollback();
+      throw error;
+    } finally {
+      conexion.release();
+    }
+
+    res.json({ ok: true });
+  } catch (error) {
+    console.error("Error al desactivar el equipo:", error.message);
+    res.status(500).json({ ok: false, mensaje: "Error en el servidor." });
+  }
+}
+
 module.exports = { 
   obtenerRoles, registrarUsuario, iniciarSesion, obtenerMiCuenta, obtenerJuegos, 
   obtenerTorneos, actualizarMiCuenta, cambiarMiContrasena, subirFoto, quitarFoto,
   subirBanner, quitarBanner, desactivarMiCuenta,crearSolicitudOrganizador, obtenerMiSolicitud,
-  crearEquipo, obtenerMisEquipos, obtenerEquipo, salirDelEquipo
+  crearEquipo, obtenerMisEquipos, obtenerEquipo, salirDelEquipo, equipoDelLider, buscarJugadores,
+  invitarJugador, obtenerMisInvitaciones, aceptarInvitacion, rechazarInvitacion, exigirLiderDelEquipo,
+  actualizarEquipo, subirLogoEquipo, subirBannerEquipo, quitarLogoEquipo, quitarBannerEquipo, desactivarEquipo, 
 };
