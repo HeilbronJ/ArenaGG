@@ -1537,7 +1537,8 @@ async function obtenerTorneo(req, res) {
       `SELECT
          t.id, t.nombre, t.descripcion, t.modalidad,
          COALESCE(t.jugadores_por_equipo, 1) AS tamano_equipo,
-         t.max_participantes AS cupo, t.organizador_id, t.indicaciones,
+         t.max_participantes AS cupo, t.organizador_id, t.indicaciones, t.sala_indicaciones,
+         DATE_FORMAT(t.indicaciones_actualizadas_en, '%Y-%m-%d %H:%i:%s') AS indicaciones_actualizadas_en,
          u.nombre_usuario AS organizador,
          j.id AS juego_id, j.nombre AS juego, j.categoria, j.imagen_url AS imagen,
          DATE_FORMAT(t.inscripcion_inicio, '%Y-%m-%d %H:%i:%s') AS inscripcion_inicio,
@@ -1602,7 +1603,7 @@ async function obtenerTorneo(req, res) {
     const tabla = new Map(
       participantes.map((p) => [
         p.inscripcion_id,
-        { inscripcion_id: p.inscripcion_id, nombre: p.nombre, pj: 0, g: 0, e: 0, p: 0, pts: 0 },
+        { inscripcion_id: p.inscripcion_id, nombre: p.nombre, pj: 0, g: 0, e: 0, p: 0, gf: 0, gc: 0, pts: 0 },
       ])
     );
 
@@ -1614,6 +1615,11 @@ async function obtenerTorneo(req, res) {
 
       a.pj++;
       b.pj++;
+      a.gf += partido.puntaje_a;
+      a.gc += partido.puntaje_b;
+      b.gf += partido.puntaje_b;
+      b.gc += partido.puntaje_a;
+
       if (partido.puntaje_a > partido.puntaje_b) {
         a.g++; a.pts += 3; b.p++;
       } else if (partido.puntaje_a < partido.puntaje_b) {
@@ -1623,8 +1629,13 @@ async function obtenerTorneo(req, res) {
       }
     }
 
+    // Orden: puntos, diferencia, puntos a favor y nombre.
     const posiciones = [...tabla.values()].sort(
-      (x, y) => y.pts - x.pts || y.g - x.g || x.nombre.localeCompare(y.nombre)
+      (x, y) =>
+        y.pts - x.pts ||
+        (y.gf - y.gc) - (x.gf - x.gc) ||
+        y.gf - x.gf ||
+        x.nombre.localeCompare(y.nombre, "es")
     );
 
     // 5. Quién pregunta y qué puede hacer (sale del token, si lo hay)
@@ -1700,6 +1711,8 @@ async function obtenerTorneo(req, res) {
 
     // Las indicaciones solo las ven los participantes, el organizador y un admin.
     const veIndicaciones = yo.participa || yo.es_organizador || Boolean(cuenta && cuenta.rol === "admin");
+    yo.ve_indicaciones = veIndicaciones;
+    const hayIndicaciones = Boolean(t.sala_indicaciones || t.indicaciones);
 
     res.json({
       ok: true,
@@ -1723,7 +1736,10 @@ async function obtenerTorneo(req, res) {
         fecha_fin: t.fecha_fin,
         inscripcion_fase: t.inscripcion_fase,
         estado: t.estado,
-        indicaciones: veIndicaciones ? t.indicaciones : null,
+        indicaciones:
+          veIndicaciones && hayIndicaciones
+            ? { sala: t.sala_indicaciones, texto: t.indicaciones, actualizado_en: t.indicaciones_actualizadas_en }
+            : null,
       },
       participantes: participantes.map((p) => ({
         inscripcion_id: p.inscripcion_id,
@@ -1740,6 +1756,53 @@ async function obtenerTorneo(req, res) {
   }
 }
 
+async function publicarIndicaciones(req, res) {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id < 1) {
+      return res.status(400).json({ ok: false, mensaje: "Id de torneo no válido." });
+    }
+
+    const cuerpo = req.body || {};
+    const sala = typeof cuerpo.sala === "string" ? cuerpo.sala.trim() : "";
+    const texto = typeof cuerpo.texto === "string" ? cuerpo.texto.trim() : "";
+
+    if (!sala && !texto) {
+      return res.status(400).json({ ok: false, mensaje: "Escribe el código de sala o alguna indicación." });
+    }
+    if (sala.length > 40) {
+      return res.status(400).json({ ok: false, mensaje: "El código de sala no puede pasar de 40 caracteres." });
+    }
+    if (texto.length > 1000) {
+      return res.status(400).json({ ok: false, mensaje: "Las indicaciones no pueden pasar de 1000 caracteres." });
+    }
+
+    const usuario = await leerCuentaCompleta(req.usuario.id);
+    if (!usuario || !usuario.activo) {
+      return res.status(403).json({ ok: false, mensaje: "Esta cuenta no está disponible." });
+    }
+
+    // Solo el organizador que creó el torneo.
+    const [torneos] = await pool.query(
+      "SELECT id FROM torneos WHERE id = ? AND organizador_id = ? AND activo = 1 AND estado IN ('publicado', 'finalizado')",
+      [id, req.usuario.id]
+    );
+    if (torneos.length === 0) {
+      return res.status(403).json({ ok: false, mensaje: "Solo el organizador del torneo puede publicar indicaciones." });
+    }
+
+    await pool.query(
+      "UPDATE torneos SET sala_indicaciones = ?, indicaciones = ?, indicaciones_actualizadas_en = NOW() WHERE id = ?",
+      [sala || null, texto || null, id]
+    );
+
+    res.json({ ok: true });
+  } catch (error) {
+    console.error("Error al publicar las indicaciones:", error.message);
+    res.status(500).json({ ok: false, mensaje: "Error en el servidor." });
+  }
+}
+
 module.exports = { 
   obtenerRoles, registrarUsuario, iniciarSesion, obtenerMiCuenta, obtenerJuegos, 
   obtenerTorneos, actualizarMiCuenta, cambiarMiContrasena, subirFoto, quitarFoto,
@@ -1747,5 +1810,6 @@ module.exports = {
   crearEquipo, obtenerMisEquipos, obtenerEquipo, salirDelEquipo, equipoDelLider, buscarJugadores,
   invitarJugador, obtenerMisInvitaciones, aceptarInvitacion, rechazarInvitacion, exigirLiderDelEquipo,
   actualizarEquipo, subirLogoEquipo, subirBannerEquipo, quitarLogoEquipo, quitarBannerEquipo, desactivarEquipo,
-  retirarEquipoDeTorneosActivos, inscribirse, retirarInscripcion, obtenerMisInscripciones, obtenerTorneo
+  retirarEquipoDeTorneosActivos, inscribirse, retirarInscripcion, obtenerMisInscripciones, obtenerTorneo,
+  publicarIndicaciones
 };

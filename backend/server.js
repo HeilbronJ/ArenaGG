@@ -62,6 +62,9 @@ app.get("/api/yo/inscripciones", verificarToken, handlers.obtenerMisInscripcione
 app.get("/api/equipos/:id", tokenOpcional, handlers.obtenerEquipo);
 app.get("/api/torneos/:id", tokenOpcional, handlers.obtenerTorneo);
 
+// rutas protegidas que se enncargan de las indicaciones del organizador en los torneos
+app.put("/api/torneos/:id/indicaciones", verificarToken, handlers.publicarIndicaciones);
+
 const PUERTO = process.env.PORT || 3000;
 app.listen(PUERTO, () => {
   console.log(`Servidor ArenaGG escuchando en http://localhost:${PUERTO}`);

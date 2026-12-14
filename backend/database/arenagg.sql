@@ -32,10 +32,10 @@ CREATE TABLE usuarios (
 CREATE TABLE juegos (
   id         SMALLINT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
   nombre     VARCHAR(60) NOT NULL UNIQUE,
+  clave      VARCHAR(60) NULL UNIQUE,
+  categoria  VARCHAR(40) NULL,
   imagen_url VARCHAR(255) NULL,
   activo     TINYINT(1) NOT NULL DEFAULT 1
-  clave      VARCHAR(60) NULL UNIQUE AFTER nombre,
-  categoria  VARCHAR(40) NULL AFTER clave;
 );
 
 -- ---------- EQUIPOS ----------
@@ -90,6 +90,8 @@ CREATE TABLE torneos (
   fecha_inicio       DATETIME NOT NULL,
   fecha_fin          DATETIME NULL,
   indicaciones       TEXT NULL,                     -- código de sala, etc. (solo inscritos)
+  sala_indicaciones VARCHAR(40) NULL,
+  indicaciones_actualizadas_en DATETIME NULL,
   estado             ENUM('borrador','publicado','cancelado','finalizado') NOT NULL DEFAULT 'publicado',
   activo             TINYINT(1) NOT NULL DEFAULT 1,
   creado_en          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,

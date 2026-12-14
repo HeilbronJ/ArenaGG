@@ -126,6 +126,7 @@ function cerrarSesion() {
 try {
   localStorage.removeItem("cuentas");
   localStorage.removeItem("solicitudesOrganizador");
+  localStorage.removeItem("indicaciones");
 } catch {
   // Sin almacenamiento disponible.
 }
