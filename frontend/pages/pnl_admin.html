@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Panel de administración de ArenaGG.">
+  <title>ArenaGG | Panel Admin</title>
+  <link rel="icon" type="image/png" href="../img/logo-favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Teko:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="../css/global.css">
+  <link rel="stylesheet" href="../css/componets/header.css">
+  <link rel="stylesheet" href="../css/componets/footer.css">
+  <link rel="stylesheet" href="../css/pages/pnl_admin.css">
+</head>
+<body>
+  <header class="encabezado-sitio">
+    <div class="contenedor encabezado-contenido">
+      <a class="logo" href="../../index.html">Arena<span class="logo-destacado">GG</span></a>
+      <nav class="navegacion-principal" aria-label="Principal">
+        <ul class="lista-enlaces">
+          <li><a class="enlace-navegacion" href="../../index.html">Inicio</a></li>
+          <li><a class="enlace-navegacion" href="torneos.html">Ver torneos</a></li>
+        </ul>
+        <div class="grupo-botones" data-solo-sesion hidden>
+          <a class="usuario-sesion" href="perfil.html" title="Ver mi perfil">
+            <span class="usuario-avatar" aria-hidden="true"></span>
+            <span class="usuario-datos"><span class="usuario-nombre"></span><span class="usuario-rol"></span></span>
+          </a>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main class="admin-principal">
+    <section class="admin-cabecera">
+      <div class="contenedor">
+        <p class="admin-etiqueta">ARENA GG / CONTROL DEL SISTEMA</p>
+        <h1 class="admin-titulo">Panel <span>Admin</span></h1>
+        <p class="admin-descripcion">Gestiona la comunidad, los torneos y la actividad de ArenaGG desde un solo lugar.</p>
+      </div>
+    </section>
+
+    <section class="admin-resumen contenedor" aria-label="Resumen general">
+      <article class="admin-stat-card">
+        <span class="stat-icono" aria-hidden="true">♙</span>
+        <p class="stat-label">Usuarios registrados</p>
+        <p class="stat-valor" id="stat-usuarios">—</p>
+        <span class="stat-nota">Cuentas en la plataforma</span>
+      </article>
+      <article class="admin-stat-card">
+        <span class="stat-icono" aria-hidden="true">♟</span>
+        <p class="stat-label">Equipos creados</p>
+        <p class="stat-valor" id="stat-equipos">—</p>
+        <span class="stat-nota">Equipos registrados</span>
+      </article>
+      <article class="admin-stat-card">
+        <span class="stat-icono" aria-hidden="true">🏆</span>
+        <p class="stat-label">Torneos creados</p>
+        <p class="stat-valor" id="stat-torneos">—</p>
+        <span class="stat-nota">Torneos en el sistema</span>
+      </article>
+      <article class="admin-stat-card admin-stat-alerta">
+        <span class="stat-icono" aria-hidden="true">✉</span>
+        <p class="stat-label">Solicitudes pendientes</p>
+        <p class="stat-valor" id="stat-solicitudes">—</p>
+        <span class="stat-nota">Solicitudes por revisar</span>
+      </article>
+    </section>
+
+    <section class="admin-contenido contenedor">
+      <nav class="admin-pestanas" role="tablist" aria-label="Secciones administrativas">
+        <button class="admin-pestana activa" type="button" role="tab" id="tab-usuarios" aria-controls="panel-usuarios" aria-selected="true" data-admin-tab="usuarios">Usuarios</button>
+        <button class="admin-pestana" type="button" role="tab" id="tab-torneos" aria-controls="panel-torneos" aria-selected="false" data-admin-tab="torneos">Torneos</button>
+        <button class="admin-pestana" type="button" role="tab" id="tab-equipos" aria-controls="panel-equipos" aria-selected="false" data-admin-tab="equipos">Equipos</button>
+        <button class="admin-pestana" type="button" role="tab" id="tab-solicitudes" aria-controls="panel-solicitudes" aria-selected="false" data-admin-tab="solicitudes">Notificaciones <span class="pestana-contador" id="contador-solicitudes">0</span></button>
+        <button class="admin-pestana" type="button" role="tab" id="tab-estadisticas" aria-controls="panel-estadisticas" aria-selected="false" data-admin-tab="estadisticas">Estadísticas</button>
+      </nav>
+
+      <section class="admin-panel" id="panel-usuarios" role="tabpanel" aria-labelledby="tab-usuarios" data-admin-panel="usuarios">
+        <div class="admin-panel-cabecera">
+          <div><p class="admin-panel-kicker">COMUNIDAD</p><h2>Administrar usuarios</h2><p>Consulta las cuentas registradas en ArenaGG.</p></div>
+          <div class="admin-filtros"><label class="admin-busqueda"><span class="sr-only">Buscar usuario</span><input type="search" id="buscar-usuarios" placeholder="Buscar usuario o correo..."></label><select id="filtro-rol-usuarios" aria-label="Filtrar por rol"><option value="">Todos los roles</option><option value="jugador">Jugador</option><option value="organizador">Organizador</option><option value="admin">Administrador</option></select><select id="filtro-estado-usuarios" aria-label="Filtrar por estado"><option value="">Todos los estados</option><option value="1">Activos</option><option value="0">Inactivos</option></select></div>
+        </div>
+        <div class="admin-tabla-contenedor">
+          <table class="admin-tabla">
+            <thead><tr><th>Usuario</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Registro</th><th>Acciones</th></tr></thead>
+            <tbody id="tabla-usuarios"><tr class="admin-fila-vacia"><td colspan="6">Los usuarios aparecerán aquí cuando se conecte la información del servidor.</td></tr></tbody>
+          </table>
+        </div>
+        <template id="plantilla-fila-usuario"><tr><td class="celda-usuario"><img class="tabla-avatar" data-usuario-avatar alt="Foto de perfil"><span data-usuario-nombre></span></td><td data-usuario-correo></td><td><span class="rol-etiqueta" data-usuario-rol></span></td><td data-usuario-estado></td><td data-usuario-fecha></td><td class="acciones-tabla"><button class="accion-tabla" type="button" data-usuario-accion>Ver</button><button class="accion-tabla accion-editar" type="button" data-usuario-editar>Editar</button></td></tr></template>
+      </section>
+
+      <section class="admin-panel" id="panel-torneos" role="tabpanel" aria-labelledby="tab-torneos" data-admin-panel="torneos" hidden>
+        <div class="admin-panel-cabecera"><div><p class="admin-panel-kicker">COMPETICIÓN</p><h2>Administrar torneos</h2><p>Revisa los torneos creados en la plataforma.</p></div><div class="admin-filtros"><label class="admin-busqueda"><span class="sr-only">Buscar torneo</span><input type="search" id="buscar-torneos" placeholder="Buscar torneo..."></label><select id="filtro-estado-torneos" aria-label="Filtrar torneos"><option value="">Todos los estados</option><option value="1">Activos</option><option value="0">Inactivos</option></select></div></div>
+        <div class="admin-tabla-contenedor"><table class="admin-tabla"><thead><tr><th>Torneo</th><th>Juego</th><th>Organizador</th><th>Estado</th><th>Fecha</th><th>Acciones</th></tr></thead><tbody id="tabla-torneos"><tr class="admin-fila-vacia"><td colspan="6">Los torneos aparecerán aquí cuando se conecte la información del servidor.</td></tr></tbody></table></div>
+        <template id="plantilla-fila-torneo"><tr><td data-torneo-nombre></td><td data-torneo-juego></td><td data-torneo-organizador></td><td data-torneo-estado></td><td data-torneo-fecha></td><td class="acciones-tabla"><button class="accion-tabla" type="button" data-torneo-accion>Ver</button><button class="accion-tabla accion-editar" type="button" data-torneo-editar>Editar</button></td></tr></template>
+      </section>
+
+      <section class="admin-panel" id="panel-equipos" role="tabpanel" aria-labelledby="tab-equipos" data-admin-panel="equipos" hidden>
+        <div class="admin-panel-cabecera"><div><p class="admin-panel-kicker">COMUNIDAD COMPETITIVA</p><h2>Administrar equipos</h2><p>Edita los equipos, revisa sus integrantes y controla su disponibilidad.</p></div><div class="admin-filtros"><label class="admin-busqueda"><span class="sr-only">Buscar equipo</span><input type="search" id="buscar-equipos" placeholder="Buscar equipo o líder..."></label><select id="filtro-estado-equipos" aria-label="Filtrar equipos"><option value="">Todos los estados</option><option value="1">Activos</option><option value="0">Inactivos</option></select></div></div>
+        <div class="admin-tabla-contenedor"><table class="admin-tabla"><thead><tr><th>Equipo</th><th>Líder</th><th>Miembros</th><th>Estado</th><th>Creación</th><th>Acciones</th></tr></thead><tbody id="tabla-equipos"><tr class="admin-fila-vacia"><td colspan="6">Cargando equipos...</td></tr></tbody></table></div>
+        <template id="plantilla-fila-equipo"><tr><td class="celda-usuario"><img class="tabla-avatar" data-equipo-logo alt="Logo del equipo"><span data-equipo-nombre></span></td><td data-equipo-lider></td><td data-equipo-miembros></td><td data-equipo-estado></td><td data-equipo-fecha></td><td class="acciones-tabla"><button class="accion-tabla" type="button" data-equipo-ver>Ver</button><button class="accion-tabla accion-editar" type="button" data-equipo-editar>Editar</button></td></tr></template>
+      </section>
+
+      <section class="admin-panel" id="panel-solicitudes" role="tabpanel" aria-labelledby="tab-solicitudes" data-admin-panel="solicitudes" hidden>
+        <div class="admin-panel-cabecera"><div><p class="admin-panel-kicker">GESTIÓN DE ROLES</p><h2>Solicitudes de organizador</h2><p>Revisa las solicitudes enviadas por los jugadores.</p></div></div>
+        <div class="solicitudes-lista" id="lista-solicitudes"><div class="admin-vacio"><span aria-hidden="true">✉</span><p>Las solicitudes pendientes aparecerán aquí.</p></div></div>
+        <template id="plantilla-solicitud"><article class="solicitud-card"><div class="solicitud-datos"><h3 data-solicitud-usuario></h3><p data-solicitud-detalle></p><small data-solicitud-fecha></small></div><div class="solicitud-botones"><button class="boton boton-principal" type="button" data-solicitud-aprobar>Aprobar</button><button class="boton boton-secundario" type="button" data-solicitud-rechazar>Rechazar</button></div></article></template>
+      </section>
+
+      <section class="admin-panel" id="panel-estadisticas" role="tabpanel" aria-labelledby="tab-estadisticas" data-admin-panel="estadisticas" hidden>
+        <div class="admin-panel-cabecera"><div><p class="admin-panel-kicker">DATOS DE ARENAGG</p><h2>Estadísticas generales</h2><p>Indicadores calculados a partir de los registros de la plataforma.</p></div></div>
+        <div class="estadisticas-grid">
+          <article class="estadistica-item"><span>Jugadores</span><strong id="estadistica-jugadores">—</strong></article>
+          <article class="estadistica-item"><span>Organizadores</span><strong id="estadistica-organizadores">—</strong></article>
+          <article class="estadistica-item"><span>Administradores</span><strong id="estadistica-admins">—</strong></article>
+          <article class="estadistica-item"><span>Miembros en equipos</span><strong id="estadistica-miembros">—</strong></article>
+          <article class="estadistica-item"><span>Inscripciones</span><strong id="estadistica-inscripciones">—</strong></article>
+          <article class="estadistica-item"><span>Solicitudes atendidas</span><strong id="estadistica-atendidas">—</strong></article>
+        </div>
+        <p class="admin-nota-datos">Las cifras se cargarán desde la base de datos existente; esta vista no crea ni modifica tablas.</p>
+      </section>
+      <p class="admin-mensaje" id="mensaje-admin" role="status" aria-live="polite" hidden></p>
+    </section>
+  </main>
+
+  <footer class="pie-sitio">
+    <div class="contenedor pie-contenido">
+      <div class="pie-marca"><a class="logo" href="../../index.html">Arena<span class="logo-destacado">GG</span></a><p>Donde comienza la competencia.</p></div>
+      <div class="pie-enlaces"><a href="../../index.html">Inicio</a><a href="torneos.html">Torneos</a><a href="perfil.html">Mi perfil</a></div>
+    </div>
+    <div class="pie-inferior"><div class="contenedor"><p class="pie-texto">ArenaGG, proyecto académico del cuarto trimestre. 2026.</p></div></div>
+  </footer>
+
+  <script src="../js/components/header.js" defer></script>
+  <script src="../js/sesion.js" defer></script>
+  <script src="../js/pages/pnl_admin.js" defer></script>
+</body>
+</html>

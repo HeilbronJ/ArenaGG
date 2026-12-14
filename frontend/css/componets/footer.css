@@ -89,3 +89,6 @@
   background-color: rgba(1, 1, 1, 0.6);
   border-top: 1px solid var(--color-borde);
 }
+/* Mantiene los accesos sociales del footer dentro de la identidad visual ArenaGG. */
+.pie-sitio .boton-red{color:var(--color-crema);background:rgba(1,1,1,.6);border:1px solid var(--color-rosa-oscuro);text-decoration:none}
+.pie-sitio .boton-red:hover{color:var(--color-crema);background-image:var(--degradado-rojo-brillante);border-color:transparent}

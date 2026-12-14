@@ -13,7 +13,6 @@
   <link rel="stylesheet" href="../css/componets/header.css">
   <link rel="stylesheet" href="../css/componets/footer.css">
   <link rel="stylesheet" href="../css/pages/perfil.css">
-  <link rel="stylesheet" href="../css/pages/equipo_detalle.css">
 </head>
 <body>
   <header class="encabezado-sitio">
@@ -148,33 +147,10 @@
             <h2 class="panel-titulo">Notificaciones</h2>
             <p class="panel-descripcion">Fechas de tus partidos, invitaciones a equipos y avisos.</p>
           </div>
-
-          <section aria-labelledby="titulo-invitaciones">
-            <h3 class="config-titulo" id="titulo-invitaciones">Invitaciones a equipos</h3>
-
-            <p class="mensaje-config" id="mensaje-invitaciones" role="status" hidden></p>
-
-            <ul class="lista-invitaciones" id="lista-invitaciones">
-              <!-- Plantilla de una invitación -->
-              <template id="plantilla-invitacion">
-                <li class="miembro-tarjeta invitacion-tarjeta">
-                  <div class="miembro-avatar" aria-hidden="true"></div>
-                  <div class="miembro-info">
-                    <h4 class="miembro-nombre"></h4>
-                    <p class="miembro-rango"></p>
-                  </div>
-                  <div class="invitacion-acciones">
-                    <button class="boton boton-principal" type="button" data-accion="aceptar">Aceptar</button>
-                    <button class="boton boton-secundario" type="button" data-accion="rechazar">Rechazar</button>
-                  </div>
-                </li>
-              </template>
-            </ul>
-
-            <div class="panel-vacio" id="invitaciones-vacio" hidden>
-              <p class="panel-texto">No tienes invitaciones pendientes.</p>
-            </div>
-          </section>
+          <!-- Aquí irán las notificaciones. -->
+          <div class="panel-vacio">
+            <p class="panel-texto">No tienes notificaciones por ahora.</p>
+          </div>
         </div>
 
         <!-- Sección: Configuración -->
@@ -342,7 +318,6 @@
   <script src="../js/sesion.js" defer></script>
   <script src="../js/components/pestanas.js" defer></script>
   <script src="../js/pages/equipo_detalle.js" defer></script>
-  <script src="../js/components/invitaciones.js" defer></script>
 
 </body>
 </html>
