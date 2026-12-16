@@ -5,6 +5,8 @@ const handlers = require("./handlers");
 const { verificarToken, tokenOpcional } = require("./auth");
 const soloLider = [verificarToken, handlers.exigirLiderDelEquipo];
 const { recibirImagen, CARPETA_SUBIDAS } = require("./subidas");
+const organizador = require("./organizadorHandlers");
+const soloOrganizador = [verificarToken, organizador.exigirOrganizador];
 
 const app = express();
 
@@ -64,6 +66,14 @@ app.get("/api/torneos/:id", tokenOpcional, handlers.obtenerTorneo);
 
 // rutas protegidas que se enncargan de las indicaciones del organizador en los torneos
 app.put("/api/torneos/:id/indicaciones", verificarToken, handlers.publicarIndicaciones);
+
+// rutas protegidas encargadas de dar funcionalidad al panel dse organizador
+app.get("/api/organizador/resumen", ...soloOrganizador, organizador.obtenerResumen);
+app.get("/api/organizador/torneos", ...soloOrganizador, organizador.listarTorneos);
+app.post("/api/organizador/torneos", ...soloOrganizador, organizador.crearTorneo);
+app.put("/api/organizador/torneos/:id", ...soloOrganizador, organizador.actualizarTorneo);
+app.post("/api/organizador/torneos/:id/publicar", ...soloOrganizador, organizador.publicarTorneo);
+app.post("/api/organizador/torneos/:id/cancelar", ...soloOrganizador, organizador.cancelarTorneo);
 
 const PUERTO = process.env.PORT || 3000;
 app.listen(PUERTO, () => {

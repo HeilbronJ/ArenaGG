@@ -1486,13 +1486,13 @@ async function obtenerMisInscripciones(req, res) {
     const [filas] = await pool.query(
       `SELECT ${COLUMNAS}, NULL AS equipo, (NOW() < t.fecha_inicio) AS puede_retirar
        FROM inscripciones i
-       JOIN torneos t ON t.id = i.torneo_id AND t.activo = 1
+       JOIN torneos t ON t.id = i.torneo_id AND t.activo = 1 AND t.estado IN ('publicado', 'finalizado')
        JOIN juegos j ON j.id = t.juego_id
        WHERE i.activo = 1 AND i.usuario_id = ?
        UNION ALL
        SELECT ${COLUMNAS}, e.nombre AS equipo, (em.es_lider = 1 AND NOW() < t.fecha_inicio) AS puede_retirar
        FROM inscripciones i
-       JOIN torneos t ON t.id = i.torneo_id AND t.activo = 1
+       JOIN torneos t ON t.id = i.torneo_id AND t.activo = 1 AND t.estado IN ('publicado', 'finalizado')
        JOIN juegos j ON j.id = t.juego_id
        JOIN equipos e ON e.id = i.equipo_id AND e.activo = 1
        JOIN equipo_miembros em ON em.equipo_id = e.id AND em.usuario_id = ? AND em.activo = 1
