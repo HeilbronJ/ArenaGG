@@ -14,6 +14,24 @@ async function obtenerResumen(req, res) {
   } catch (error) { console.error(error); res.status(500).json({ok:false,mensaje:'No se pudo calcular el resumen.'}); }
 }
 
+
+async function obtenerEstadisticas(req,res){
+  const {desde,hasta}=req.query||{};
+  const validaFecha=v=>!v||/^\d{4}-\d{2}-\d{2}$/.test(v);
+  if(!validaFecha(desde)||!validaFecha(hasta)||(desde&&hasta&&desde>hasta))
+    return res.status(400).json({ok:false,mensaje:'Selecciona un rango de fechas válido.'});
+  const condicion=(col)=>{const partes=[],params=[];if(desde){partes.push(`${col} >= ?`);params.push(`${desde} 00:00:00`);}if(hasta){partes.push(`${col} < DATE_ADD(?, INTERVAL 1 DAY)`);params.push(hasta);}return {sql:partes.length?` WHERE ${partes.join(' AND ')}`:'',params};};
+  try{
+    const cu=condicion('u.creado_en'),cm=condicion('em.unido_en'),ci=condicion('i.inscrito_en'),cs=condicion('s.revisada_en');
+    const [[usuarios]]=await pool.query(`SELECT SUM(r.nombre='jugador') jugadores,SUM(r.nombre='organizador') organizadores,SUM(r.nombre='admin') administradores FROM usuarios u JOIN roles r ON r.id=u.rol_id${cu.sql}`,cu.params);
+    const [[miembros]]=await pool.query(`SELECT COUNT(*) miembros FROM equipo_miembros em WHERE em.activo=1${cm.sql?cm.sql.replace(' WHERE ',' AND '):''}`,cm.params);
+    const [[inscripciones]]=await pool.query(`SELECT COUNT(*) inscripciones FROM inscripciones i WHERE i.activo=1${ci.sql?ci.sql.replace(' WHERE ',' AND '):''}`,ci.params);
+    const filtroSolicitudes=cs.sql?cs.sql.replace(' WHERE ',' AND '):'';
+    const [[solicitudes]]=await pool.query(`SELECT COUNT(*) solicitudes_atendidas FROM solicitudes_organizador s WHERE s.estado<>'pendiente'${filtroSolicitudes}`,cs.params);
+    res.json({ok:true,estadisticas:{jugadores:usuarios.jugadores||0,organizadores:usuarios.organizadores||0,administradores:usuarios.administradores||0,miembros:miembros.miembros||0,inscripciones:inscripciones.inscripciones||0,solicitudes_atendidas:solicitudes.solicitudes_atendidas||0}});
+  }catch(error){console.error(error);res.status(500).json({ok:false,mensaje:'No se pudieron calcular las estadísticas.'});}
+}
+
 async function obtenerUsuarios(req,res) {
   try {
     const [usuarios] = await pool.query(`SELECT u.id,u.nombre_usuario,u.correo,u.foto_url,u.activo,u.creado_en,r.nombre rol FROM usuarios u JOIN roles r ON r.id=u.rol_id ORDER BY u.creado_en DESC`);
@@ -52,4 +70,4 @@ async function obtenerEquiposAdmin(req,res){
 async function actualizarEquipo(req,res){const id=Number(req.params.id);const {nombre,activo}=req.body||{};if(!Number.isInteger(id)||id<1||!nombre?.trim()||![0,1].includes(Number(activo)))return res.status(400).json({ok:false,mensaje:'Revisa los datos del equipo.'});try{const [r]=await pool.query('UPDATE equipos SET nombre=?,activo=? WHERE id=?',[nombre.trim(),Number(activo),id]);if(!r.affectedRows)return res.status(404).json({ok:false,mensaje:'No se encontró el equipo.'});res.json({ok:true,mensaje:'Equipo actualizado correctamente.'});}catch(error){if(error.code==='ER_DUP_ENTRY')return res.status(409).json({ok:false,mensaje:'Ya existe un equipo con ese nombre.'});console.error(error);res.status(500).json({ok:false,mensaje:'No se pudo actualizar el equipo.'});}}
 async function obtenerSolicitudes(req,res){try{const [solicitudes]=await pool.query(`SELECT s.id,s.mensaje,s.estado,s.creada_en,u.nombre_usuario,u.correo FROM solicitudes_organizador s JOIN usuarios u ON u.id=s.usuario_id ORDER BY s.creada_en DESC`);res.json({ok:true,solicitudes});}catch(error){console.error(error);res.status(500).json({ok:false,mensaje:'No se pudieron consultar las solicitudes.'});}}
 async function resolverSolicitud(req,res){const id=Number(req.params.id);const {estado}=req.body||{};if(!Number.isInteger(id)||!['aprobada','rechazada'].includes(estado))return res.status(400).json({ok:false,mensaje:'Estado de solicitud no válido.'});const c=await pool.getConnection();try{await c.beginTransaction();const [rows]=await c.query('SELECT usuario_id,estado FROM solicitudes_organizador WHERE id=? FOR UPDATE',[id]);if(!rows[0]){await c.rollback();return res.status(404).json({ok:false,mensaje:'No se encontró la solicitud.'});}if(rows[0].estado!=='pendiente'){await c.rollback();return res.status(409).json({ok:false,mensaje:'Esta solicitud ya fue atendida.'});}await c.query('UPDATE solicitudes_organizador SET estado=?,revisada_por=?,revisada_en=NOW() WHERE id=?',[estado,req.usuario.id,id]);if(estado==='aprobada')await c.query("UPDATE usuarios SET rol_id=(SELECT id FROM roles WHERE nombre='organizador') WHERE id=?",[rows[0].usuario_id]);await c.commit();res.json({ok:true,mensaje:estado==='aprobada'?'Solicitud aprobada.':'Solicitud rechazada.'});}catch(error){await c.rollback();console.error(error);res.status(500).json({ok:false,mensaje:'No se pudo resolver la solicitud.'});}finally{c.release();}}
-module.exports={obtenerResumen,obtenerUsuarios,actualizarUsuario,obtenerTorneosAdmin,actualizarTorneo,obtenerEquiposAdmin,actualizarEquipo,obtenerSolicitudes,resolverSolicitud};
+module.exports={obtenerResumen,obtenerEstadisticas,obtenerUsuarios,actualizarUsuario,obtenerTorneosAdmin,actualizarTorneo,obtenerEquiposAdmin,actualizarEquipo,obtenerSolicitudes,resolverSolicitud};

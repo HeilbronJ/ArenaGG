@@ -38,6 +38,7 @@ app.post("/api/equipos/:id/salir", verificarToken, handlers.salirDelEquipo);
 
 //rutas exclusivas del administrador (el rol se valida contra la BD)
 app.get("/api/admin/resumen", verificarToken, verificarAdmin, adminHandlers.obtenerResumen);
+app.get("/api/admin/estadisticas", verificarToken, verificarAdmin, adminHandlers.obtenerEstadisticas);
 app.get("/api/admin/usuarios", verificarToken, verificarAdmin, adminHandlers.obtenerUsuarios);
 app.patch("/api/admin/usuarios/:id", verificarToken, verificarAdmin, adminHandlers.actualizarUsuario);
 app.get("/api/admin/torneos", verificarToken, verificarAdmin, adminHandlers.obtenerTorneosAdmin);

@@ -89,7 +89,7 @@
             <tbody id="tabla-usuarios"><tr class="admin-fila-vacia"><td colspan="6">Los usuarios aparecerán aquí cuando se conecte la información del servidor.</td></tr></tbody>
           </table>
         </div>
-        <template id="plantilla-fila-usuario"><tr><td class="celda-usuario"><img class="tabla-avatar" data-usuario-avatar alt="Foto de perfil"><span data-usuario-nombre></span></td><td data-usuario-correo></td><td><span class="rol-etiqueta" data-usuario-rol></span></td><td data-usuario-estado></td><td data-usuario-fecha></td><td class="acciones-tabla"><button class="accion-tabla" type="button" data-usuario-accion>Ver</button><button class="accion-tabla accion-editar" type="button" data-usuario-editar>Editar</button></td></tr></template>
+        <template id="plantilla-fila-usuario"><tr><td class="celda-usuario"><span class="tabla-avatar" data-usuario-avatar aria-label="Avatar del usuario"></span><span data-usuario-nombre></span></td><td data-usuario-correo></td><td><span class="rol-etiqueta" data-usuario-rol></span></td><td data-usuario-estado></td><td data-usuario-fecha></td><td class="acciones-tabla"><button class="accion-tabla" type="button" data-usuario-accion>Ver</button><button class="accion-tabla accion-editar" type="button" data-usuario-editar>Editar</button></td></tr></template>
       </section>
 
       <section class="admin-panel" id="panel-torneos" role="tabpanel" aria-labelledby="tab-torneos" data-admin-panel="torneos" hidden>
@@ -112,6 +112,12 @@
 
       <section class="admin-panel" id="panel-estadisticas" role="tabpanel" aria-labelledby="tab-estadisticas" data-admin-panel="estadisticas" hidden>
         <div class="admin-panel-cabecera"><div><p class="admin-panel-kicker">DATOS DE ARENAGG</p><h2>Estadísticas generales</h2><p>Indicadores calculados a partir de los registros de la plataforma.</p></div></div>
+        <div class="admin-filtro-fechas" aria-label="Filtrar estadísticas por fechas">
+          <label><span>Desde</span><input type="date" id="estadisticas-desde"></label>
+          <label><span>Hasta</span><input type="date" id="estadisticas-hasta"></label>
+          <button class="boton boton-principal" type="button" id="btn-filtrar-estadisticas">Aplicar filtro</button>
+          <button class="boton boton-secundario" type="button" id="btn-limpiar-estadisticas">Limpiar</button>
+        </div>
         <div class="estadisticas-grid">
           <article class="estadistica-item"><span>Jugadores</span><strong id="estadistica-jugadores">—</strong></article>
           <article class="estadistica-item"><span>Organizadores</span><strong id="estadistica-organizadores">—</strong></article>
@@ -126,6 +132,21 @@
     </section>
   </main>
 
+
+  <div class="modal admin-modal-editor" id="modal-editor-admin" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="titulo-editor-admin">
+    <div class="modal-contenido admin-modal-contenido">
+      <button class="modal-cerrar" type="button" id="cerrar-editor-admin" aria-label="Cerrar">×</button>
+      <p class="admin-panel-kicker">GESTIÓN DE ARENAGG</p>
+      <h2 id="titulo-editor-admin">Actualizar registro</h2>
+      <form id="formulario-editor-admin">
+        <div class="admin-editor-campos" id="campos-editor-admin"></div>
+        <div class="admin-editor-acciones">
+          <button class="boton boton-principal" type="submit">Guardar / Actualizar</button>
+          <button class="boton boton-secundario" type="button" id="cancelar-editor-admin">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
   <footer class="pie-sitio">
     <div class="contenedor pie-contenido">
       <div class="pie-marca">
