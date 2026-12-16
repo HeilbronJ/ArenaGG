@@ -1,6 +1,4 @@
 // ArenaGG - handlersOrganizador.js
-// Rutas del panel de organizador (frontend/pages/pnl_organizador.html).
-// Va aparte de handlers.js y solo necesita la conexión a la base de datos.
 //
 // Todas las rutas son del propio organizador: cada consulta filtra por organizador_id = el del token,
 // así que nadie puede ver ni tocar los torneos de otra persona.

@@ -2,11 +2,13 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const handlers = require("./handlers");
-const { verificarToken, tokenOpcional } = require("./auth");
+const { verificarToken, tokenOpcional, verificarAdmin } = require("./auth");
 const soloLider = [verificarToken, handlers.exigirLiderDelEquipo];
 const { recibirImagen, CARPETA_SUBIDAS } = require("./subidas");
 const organizador = require("./organizadorHandlers");
+const administrador = require("./adminHandlers");
 const soloOrganizador = [verificarToken, organizador.exigirOrganizador];
+const soloAdmin = [verificarToken, administrador.exigirAdmin];
 
 const app = express();
 
@@ -74,6 +76,18 @@ app.post("/api/organizador/torneos", ...soloOrganizador, organizador.crearTorneo
 app.put("/api/organizador/torneos/:id", ...soloOrganizador, organizador.actualizarTorneo);
 app.post("/api/organizador/torneos/:id/publicar", ...soloOrganizador, organizador.publicarTorneo);
 app.post("/api/organizador/torneos/:id/cancelar", ...soloOrganizador, organizador.cancelarTorneo);
+
+//rutas exclusivas del administrador (el rol se valida contra la BD)
+app.get("/api/admin/resumen", ...soloAdmin, administrador.obtenerResumen);
+app.get("/api/admin/estadisticas", ...soloAdmin, administrador.obtenerEstadisticas);
+app.get("/api/admin/usuarios", ...soloAdmin, administrador.obtenerUsuarios);
+app.patch("/api/admin/usuarios/:id", ...soloAdmin, administrador.actualizarUsuario);
+app.get("/api/admin/torneos", ...soloAdmin, administrador.obtenerTorneosAdmin);
+app.patch("/api/admin/torneos/:id", ...soloAdmin, administrador.actualizarTorneo);
+app.get("/api/admin/equipos", ...soloAdmin, administrador.obtenerEquiposAdmin);
+app.patch("/api/admin/equipos/:id", ...soloAdmin, administrador.actualizarEquipo);
+app.get("/api/admin/solicitudes", ...soloAdmin, administrador.obtenerSolicitudes);
+app.patch("/api/admin/solicitudes/:id", ...soloAdmin, administrador.resolverSolicitud);
 
 const PUERTO = process.env.PORT || 3000;
 app.listen(PUERTO, () => {

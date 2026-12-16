@@ -190,9 +190,46 @@ function actualizarEncabezado() {
   document.querySelectorAll("[data-solo-visitante]").forEach((elemento) => {
     elemento.hidden = Boolean(usuario);
   });
+
   document.querySelectorAll("[data-solo-sesion]").forEach((elemento) => {
     elemento.hidden = !usuario;
   });
+
+  // para obtener la ruta correcta de la pagina de administracion no importa desde donde estes
+  function obtenerRutaPagina(nombrePagina) {
+    const estaEnPaginas = window.location.pathname.includes("/frontend/pages/");
+
+    return estaEnPaginas
+      ? `./${nombrePagina}.html`
+      : `frontend/pages/${nombrePagina}.html`;
+  }
+
+  // Enlace exclusivo según el rol del usuario.
+  const elementoRol = document.querySelector("[data-enlace-rol]");
+  const enlaceRol = elementoRol?.querySelector("a");
+
+  if (elementoRol && enlaceRol) {
+    const enlacesPorRol = {
+      organizador: {
+        texto: "Panel organizador",
+        ruta: obtenerRutaPagina("pnl_organizador"),
+      },
+      admin: {
+        texto: "Panel administrador",
+        ruta: obtenerRutaPagina("pnl_admin"),
+      },
+    };
+
+    const configuracion = enlacesPorRol[usuario?.rol];
+
+    if (configuracion) {
+      enlaceRol.textContent = configuracion.texto;
+      enlaceRol.href = configuracion.ruta;
+      elementoRol.hidden = false;
+    } else {
+      elementoRol.hidden = true;
+    }
+  }
 
   if (!usuario) return;
 
