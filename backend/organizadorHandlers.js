@@ -110,8 +110,8 @@ async function leerDatos(cuerpo) {
   }
 
   const cupo = Number(c.cupo);
-  if (!Number.isInteger(cupo) || cupo < 2 || cupo > 1024) {
-    throw new ErrorDeNegocio(400, "El cupo debe ser un número entre 2 y 1024.");
+  if (!Number.isInteger(cupo) || cupo < 2 || cupo > 16) {
+    throw new ErrorDeNegocio(400, "El cupo debe ser un número entre 2 y 16 participantes.");
   }
 
   let jugadoresPorEquipo = null;
@@ -444,7 +444,84 @@ const cancelarTorneo = protegido("cancelarTorneo", async (req, res) => {
   res.json({ ok: true });
 });
 
+
+
+// ----- PUT /api/organizador/torneos/:id/partidos/:partidoId/resultado -----
+// El organizador dueño del torneo puede registrar o corregir el marcador.
+const guardarResultado = protegido("guardarResultado", async (req, res) => {
+  const torneoId = leerId(req);
+  const partidoId = Number(req.params.partidoId);
+  if (!Number.isInteger(partidoId) || partidoId < 1) {
+    throw new ErrorDeNegocio(400, "Id de partido no válido.");
+  }
+
+  const { puntaje_a: puntajeA, puntaje_b: puntajeB } = req.body || {};
+  if (
+    !Number.isInteger(puntajeA) || puntajeA < 0 || puntajeA > 65535 ||
+    !Number.isInteger(puntajeB) || puntajeB < 0 || puntajeB > 65535
+  ) {
+    throw new ErrorDeNegocio(400, "Los marcadores deben ser números enteros entre 0 y 65535.");
+  }
+
+  const estado = await enTransaccion(async (conexion) => {
+    const [torneos] = await conexion.query(
+      `SELECT estado, calendario_generado_en
+       FROM torneos
+       WHERE id = ? AND organizador_id = ? AND activo = 1
+       FOR UPDATE`,
+      [torneoId, req.usuario.id]
+    );
+    const torneo = torneos[0];
+
+    if (!torneo) throw new ErrorDeNegocio(404, "Ese torneo no existe o no te pertenece.");
+    if (torneo.estado === "cancelado") throw new ErrorDeNegocio(409, "No se pueden registrar resultados en un torneo cancelado.");
+    if (!torneo.calendario_generado_en) {
+      throw new ErrorDeNegocio(409, "El calendario todavía no se ha generado.");
+    }
+
+    const [partidos] = await conexion.query(
+      `SELECT id, inscripcion_a, inscripcion_b
+       FROM partidos
+       WHERE id = ? AND torneo_id = ?
+       FOR UPDATE`,
+      [partidoId, torneoId]
+    );
+    const partido = partidos[0];
+    if (!partido) throw new ErrorDeNegocio(404, "Ese partido no pertenece a este torneo.");
+
+    const ganadorId =
+      puntajeA > puntajeB ? partido.inscripcion_a :
+      puntajeB > puntajeA ? partido.inscripcion_b : null;
+
+    await conexion.query(
+      `UPDATE partidos
+       SET puntaje_a = ?, puntaje_b = ?, ganador_id = ?, jugado = 1
+       WHERE id = ? AND torneo_id = ?`,
+      [puntajeA, puntajeB, ganadorId, partidoId, torneoId]
+    );
+
+    const [pendientes] = await conexion.query(
+      "SELECT COUNT(*) AS total FROM partidos WHERE torneo_id = ? AND jugado = 0",
+      [torneoId]
+    );
+    const finalizado = Number(pendientes[0].total) === 0;
+
+    await conexion.query(
+      "UPDATE torneos SET estado = ? WHERE id = ?",
+      [finalizado ? "finalizado" : "publicado", torneoId]
+    );
+
+    return finalizado;
+  });
+
+  res.json({
+    ok: true,
+    mensaje: estado ? "Resultado guardado. El torneo ha finalizado." : "Resultado guardado correctamente.",
+    finalizado: estado,
+  });
+});
+
 module.exports = {
   exigirOrganizador, obtenerResumen, listarTorneos, crearTorneo, actualizarTorneo,
-  publicarTorneo, cancelarTorneo,
+  publicarTorneo, cancelarTorneo, guardarResultado,
 };
