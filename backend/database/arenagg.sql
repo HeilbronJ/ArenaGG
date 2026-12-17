@@ -92,6 +92,7 @@ CREATE TABLE torneos (
   indicaciones       TEXT NULL,                     -- código de sala, etc. (solo inscritos)
   sala_indicaciones VARCHAR(40) NULL,
   indicaciones_actualizadas_en DATETIME NULL,
+  calendario_generado_en DATETIME NULL,             -- evita generar el calendario más de una vez
   estado             ENUM('borrador','publicado','cancelado','finalizado') NOT NULL DEFAULT 'publicado',
   activo             TINYINT(1) NOT NULL DEFAULT 1,
   creado_en          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
