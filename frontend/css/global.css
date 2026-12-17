@@ -1,0 +1,190 @@
+
+/* ==========================================================
+   ArenaGG - style.css
+   Orden de propiedades: posicionamiento, dimensiones,
+   espaciado, tipografía y apariencia.
+   ========================================================== */
+
+/* ---------- Variables (paleta, medidas y sombras) ---------- */
+:root {
+  /* Paleta */
+  --color-negro: #010101;
+  --color-vino-oscuro: #34020B;
+  --color-vino: #670214;
+  --color-rojo: #9A031E;
+  --color-rojo-claro: #B50524;
+  --color-rosa-oscuro: #BB555F;
+  --color-rosa: #DDA89F;
+  --color-crema: #FEFAE0;
+  --color-borde: rgba(187, 85, 95, 0.25);
+
+  /* Tipografías */
+  --fuente-titulos: "Teko", "Arial Narrow", sans-serif;
+  --fuente-texto: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+
+  /* Medidas */
+  --ancho-contenedor: 80rem;
+  --espacio-s: 0.5rem;
+  --espacio-m: 1rem;
+  --espacio-l: 2rem;
+  --espacio-xl: 4rem;
+  --radio-borde: 0.375rem;
+  --radio-tarjeta: 0.75rem;
+
+  /* Degradados */
+  --degradado-rojo: linear-gradient(135deg, var(--color-rojo), var(--color-vino));
+  --degradado-rojo-brillante: linear-gradient(135deg, var(--color-rojo-claro), var(--color-rojo));
+
+  /* Sombras */
+  --sombra-tarjeta: 0 0.25rem 0.5rem rgba(0, 0, 0, 0.5), 0 1rem 2rem rgba(0, 0, 0, 0.6);
+  --sombra-boton: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.6);
+  --sombra-brillo-rojo: 0 0.25rem 1rem rgba(154, 3, 30, 0.45);
+  --sombra-brillo-rojo-fuerte: 0 0.375rem 1.5rem rgba(154, 3, 30, 0.7);
+  --sombra-encabezado: 0 0.25rem 1.25rem rgba(0, 0, 0, 0.8);
+  --sombra-texto: 0 0.125rem 1rem rgba(0, 0, 0, 0.9);
+}
+
+/* ---------- Base ---------- */
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+}
+
+body {
+  margin: 0;
+  font-family: var(--fuente-texto);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  color: var(--color-crema);
+  background-color: var(--color-negro);
+  background-image:
+    radial-gradient(circle at 15% 20%, rgba(103, 2, 20, 0.5) 0%, transparent 45%),
+    radial-gradient(circle at 85% 70%, rgba(154, 3, 30, 0.3) 0%, transparent 50%);
+  background-attachment: fixed;
+  overflow-x: hidden;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--fuente-titulos);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.0625rem;
+  text-transform: uppercase;
+}
+
+p {
+  margin: 0;
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 3px solid var(--color-crema);
+  outline-offset: 3px;
+}
+
+/* ---------- Responsive: tablet y celular ---------- */
+@media (max-width: 48rem) {
+  body {
+    background-attachment: scroll;
+  }
+ 
+  .contenedor {
+    padding-inline: var(--espacio-m);
+  }
+ 
+  .portada::after {
+    left: 40%;
+    width: 50%;
+  }
+ 
+  .portada-texto {
+    font-size: 1.125rem;
+  }
+ 
+  .seccion {
+    padding-block: 3rem;
+  }
+ 
+  .seccion-oscura {
+    padding-block: 5rem;
+    clip-path: polygon(0 2rem, 100% 0, 100% calc(100% - 2rem), 0 100%);
+  }
+ 
+  /* El riel llega hasta los bordes de la pantalla */
+  .riel-juegos {
+    margin-inline: calc(var(--espacio-m) * -1);
+    padding-inline: var(--espacio-m);
+    scroll-padding-inline: var(--espacio-m);
+  }
+}
+ 
+@media (max-width: 40rem) {
+  .encabezado-sitio {
+    padding-block: 0.75rem;
+  }
+ 
+  .logo {
+    font-size: 1.875rem;
+  }
+ 
+  .lista-enlaces {
+    display: none;
+  }
+ 
+  .boton {
+    padding: 0.5rem 1rem;
+    font-size: 0.9rem;
+  }
+ 
+  .boton-grande {
+    padding: 0.75rem 1.75rem;
+    font-size: 1.0625rem;
+  }
+ 
+  .portada {
+    padding-block: 3rem;
+  }
+ 
+  .pie-contenido {
+    justify-items: center;
+    text-align: center;
+  }
+ 
+  .lista-redes {
+    justify-content: center;
+  }
+}
+
+/* 7. Responsive general */
+@media (max-width: 48rem) {
+  body {
+    background-attachment: scroll;
+  }
+
+  .contenedor {
+    padding-inline: var(--espacio-m);
+  }
+}
+
+/* 8. Movimiento accesible */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
