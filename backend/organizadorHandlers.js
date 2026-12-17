@@ -22,7 +22,7 @@ const FASE_SQL = `
   CASE
     WHEN t.estado = 'borrador' THEN 'borrador'
     WHEN t.estado = 'cancelado' THEN 'cancelado'
-    WHEN t.estado = 'finalizado' OR (t.fecha_fin IS NOT NULL AND NOW() > t.fecha_fin) THEN 'finalizado'
+    WHEN t.estado = 'finalizado' THEN 'finalizado'
     WHEN NOW() >= t.fecha_inicio THEN 'en_curso'
     ELSE 'abierto'
   END`;
@@ -305,7 +305,6 @@ const actualizarTorneo = protegido("actualizarTorneo", async (req, res) => {
               DATE_FORMAT(t.fecha_inicio, '${FORMATO_FECHA}') AS fecha_inicio,
               DATE_FORMAT(NOW(), '${FORMATO_FECHA}') AS ahora,
               (NOW() >= t.fecha_inicio) AS iniciado,
-              (t.fecha_fin IS NOT NULL AND NOW() > t.fecha_fin) AS terminado,
               (SELECT COUNT(*) FROM inscripciones i WHERE i.torneo_id = t.id AND i.activo = 1) AS inscritos
        FROM torneos t
        WHERE t.id = ? AND t.organizador_id = ? AND t.activo = 1
@@ -316,7 +315,7 @@ const actualizarTorneo = protegido("actualizarTorneo", async (req, res) => {
     const actual = filas[0];
     if (!actual) throw new ErrorDeNegocio(404, "Ese torneo no existe.");
 
-    if (["cancelado", "finalizado"].includes(actual.estado) || actual.terminado) {
+    if (["cancelado", "finalizado"].includes(actual.estado)) {
       throw new ErrorDeNegocio(409, "Este torneo ya no se puede editar.");
     }
 
@@ -408,7 +407,7 @@ const cancelarTorneo = protegido("cancelarTorneo", async (req, res) => {
 
   await enTransaccion(async (conexion) => {
     const [filas] = await conexion.query(
-      `SELECT t.nombre, t.estado, (t.fecha_fin IS NOT NULL AND NOW() > t.fecha_fin) AS terminado
+      `SELECT t.nombre, t.estado
        FROM torneos t
        WHERE t.id = ? AND t.organizador_id = ? AND t.activo = 1
        FOR UPDATE`,
@@ -418,7 +417,7 @@ const cancelarTorneo = protegido("cancelarTorneo", async (req, res) => {
 
     if (!torneo) throw new ErrorDeNegocio(404, "Ese torneo no existe.");
     if (torneo.estado === "cancelado") throw new ErrorDeNegocio(409, "Este torneo ya está cancelado.");
-    if (torneo.estado === "finalizado" || torneo.terminado) {
+    if (torneo.estado === "finalizado") {
       throw new ErrorDeNegocio(409, "Un torneo finalizado no se puede cancelar.");
     }
 
