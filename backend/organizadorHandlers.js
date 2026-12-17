@@ -168,7 +168,7 @@ async function leerDatos(cuerpo) {
 async function consultarTorneos(donde, parametros) {
   const [filas] = await pool.query(
     `SELECT t.id, t.nombre, t.descripcion, t.juego_id, j.nombre AS juego, t.modalidad,
-            t.jugadores_por_equipo, t.max_participantes AS cupo,
+            t.jugadores_por_equipo, LEAST(t.max_participantes, 16) AS cupo,
             (SELECT COUNT(*) FROM inscripciones i WHERE i.torneo_id = t.id AND i.activo = 1) AS inscritos,
             DATE_FORMAT(t.inscripcion_inicio, '${FORMATO_FECHA}') AS inscripcion_inicio,
             DATE_FORMAT(t.inscripcion_fin, '${FORMATO_FECHA}') AS inscripcion_fin,
@@ -303,7 +303,7 @@ const actualizarTorneo = protegido("actualizarTorneo", async (req, res) => {
   await enTransaccion(async (conexion) => {
     // Se bloquea la fila: una inscripción que llegue a la vez espera a que termine la edición.
     const [filas] = await conexion.query(
-      `SELECT t.estado, t.nombre, t.juego_id, t.modalidad, t.max_participantes AS cupo, t.jugadores_por_equipo,
+      `SELECT t.estado, t.nombre, t.juego_id, t.modalidad, LEAST(t.max_participantes, 16) AS cupo, t.jugadores_por_equipo,
               DATE_FORMAT(t.inscripcion_inicio, '${FORMATO_FECHA}') AS inscripcion_inicio,
               DATE_FORMAT(t.inscripcion_fin, '${FORMATO_FECHA}') AS inscripcion_fin,
               DATE_FORMAT(t.fecha_inicio, '${FORMATO_FECHA}') AS fecha_inicio,

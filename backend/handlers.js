@@ -189,7 +189,7 @@ async function obtenerTorneos(req, res) {
          t.nombre,
          t.modalidad,
          COALESCE(t.jugadores_por_equipo, 1) AS tamano_equipo,
-         t.max_participantes AS cupo_equipos,
+         LEAST(t.max_participantes, 16) AS cupo_equipos,
          (SELECT COUNT(*) FROM inscripciones i WHERE i.torneo_id = t.id AND i.activo = 1) AS equipos_inscritos,
          DATE_FORMAT(t.fecha_inicio, '%Y-%m-%d') AS inicia_en,
          CASE
@@ -1355,8 +1355,10 @@ async function inscribirse(req, res) {
         "SELECT COUNT(*) AS total FROM inscripciones WHERE torneo_id = ? AND activo = 1",
         [idTorneo]
       );
-      if (cupo[0].total >= torneo.max_participantes) {
-        throw new ErrorDeNegocio(409, "Este torneo ya está lleno.");
+      // También limita a 16 los torneos antiguos cuyo cupo guardado sea mayor.
+      const limiteParticipantes = Math.min(Number(torneo.max_participantes), 16);
+      if (Number(cupo[0].total) >= limiteParticipantes) {
+        throw new ErrorDeNegocio(409, "Este torneo ya alcanzó el límite de 16 participantes o su cupo configurado.");
       }
 
       if (previas.length > 0) {
@@ -1537,7 +1539,7 @@ async function obtenerTorneo(req, res) {
       `SELECT
          t.id, t.nombre, t.descripcion, t.modalidad,
          COALESCE(t.jugadores_por_equipo, 1) AS tamano_equipo,
-         t.max_participantes AS cupo, t.organizador_id, t.indicaciones, t.sala_indicaciones,
+         LEAST(t.max_participantes, 16) AS cupo, t.organizador_id, t.indicaciones, t.sala_indicaciones,
          DATE_FORMAT(t.indicaciones_actualizadas_en, '%Y-%m-%d %H:%i:%s') AS indicaciones_actualizadas_en,
          u.nombre_usuario AS organizador,
          j.id AS juego_id, j.nombre AS juego, j.categoria, j.imagen_url AS imagen,
