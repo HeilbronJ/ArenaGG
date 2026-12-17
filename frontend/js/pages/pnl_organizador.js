@@ -225,6 +225,31 @@
 
   // ----- Crear y editar (un solo formulario) -----
 
+  // La primera jornada comienza exactamente 24 horas después del cierre de inscripciones.
+  // Se calcula aquí para evitar que el organizador tenga que introducir ambas fechas a mano.
+  function sincronizarFechaInicio() {
+    if (!campoInscripcionFin.value) {
+      campoInicio.value = "";
+      return;
+    }
+
+    const [fecha, hora] = campoInscripcionFin.value.split("T");
+    if (!fecha || !hora) return;
+
+    const [anio, mes, dia] = fecha.split("-").map(Number);
+    const [horas, minutos] = hora.split(":").map(Number);
+    const inicio = new Date(anio, mes - 1, dia, horas, minutos);
+    inicio.setHours(inicio.getHours() + 24);
+
+    const dos = (valor) => String(valor).padStart(2, "0");
+    campoInicio.value =
+      `${inicio.getFullYear()}-${dos(inicio.getMonth() + 1)}-${dos(inicio.getDate())}T` +
+      `${dos(inicio.getHours())}:${dos(inicio.getMinutes())}`;
+  }
+
+  campoInscripcionFin.addEventListener("input", sincronizarFechaInicio);
+  campoInscripcionFin.addEventListener("change", sincronizarFechaInicio);
+
   function alternarCampoPorEquipo() {
     contenedorPorEquipo.hidden = campoModalidad.value !== 'equipos';
   }

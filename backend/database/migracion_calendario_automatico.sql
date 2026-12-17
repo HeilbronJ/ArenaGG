@@ -5,3 +5,6 @@
 ALTER TABLE torneos
   ADD COLUMN calendario_generado_en DATETIME NULL
   AFTER indicaciones_actualizadas_en;
+
+-- Acelera la comprobación de partidos pendientes al guardar resultados.
+CREATE INDEX idx_partidos_pendientes ON partidos (torneo_id, jugado);

@@ -221,6 +221,7 @@ CREATE TABLE canjes (
 CREATE INDEX idx_torneos_fechas  ON torneos (fecha_inicio, inscripcion_fin);
 CREATE INDEX idx_inscr_torneo    ON inscripciones (torneo_id, activo);
 CREATE INDEX idx_partidos_torneo ON partidos (torneo_id, fecha_hora);
+CREATE INDEX idx_partidos_pendientes ON partidos (torneo_id, jugado);
 CREATE INDEX idx_monedas_usuario ON monedas_movimientos (usuario_id, creado_en);
 CREATE INDEX idx_invitaciones_invitado ON equipo_invitaciones (invitado_id, estado);
 CREATE INDEX idx_solicitudes_estado ON solicitudes_organizador (estado, creada_en);

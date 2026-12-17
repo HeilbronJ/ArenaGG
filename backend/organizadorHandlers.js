@@ -477,7 +477,9 @@ const guardarResultado = protegido("guardarResultado", async (req, res) => {
     const torneo = torneos[0];
 
     if (!torneo) throw new ErrorDeNegocio(404, "Ese torneo no existe o no te pertenece.");
-    if (torneo.estado === "cancelado") throw new ErrorDeNegocio(409, "No se pueden registrar resultados en un torneo cancelado.");
+    if (!["publicado", "finalizado"].includes(torneo.estado)) {
+      throw new ErrorDeNegocio(409, "Este torneo no está disponible para registrar resultados.");
+    }
     if (!torneo.calendario_generado_en) {
       throw new ErrorDeNegocio(409, "El calendario todavía no se ha generado.");
     }
@@ -491,6 +493,17 @@ const guardarResultado = protegido("guardarResultado", async (req, res) => {
     );
     const partido = partidos[0];
     if (!partido) throw new ErrorDeNegocio(404, "Ese partido no pertenece a este torneo.");
+
+    const [participantesActivos] = await conexion.query(
+      `SELECT id
+       FROM inscripciones
+       WHERE torneo_id = ? AND activo = 1 AND id IN (?, ?)
+       FOR UPDATE`,
+      [torneoId, partido.inscripcion_a, partido.inscripcion_b]
+    );
+    if (participantesActivos.length !== 2) {
+      throw new ErrorDeNegocio(409, "Uno de los participantes ya no está activo en este torneo.");
+    }
 
     const ganadorId =
       puntajeA > puntajeB ? partido.inscripcion_a :
