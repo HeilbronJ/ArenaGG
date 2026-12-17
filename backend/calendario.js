@@ -79,8 +79,8 @@ async function generarCalendario(torneoId) {
         await conexion.query(
           `INSERT INTO partidos
              (torneo_id, ronda, fecha_hora, inscripcion_a, inscripcion_b)
-           VALUES (?, ?, DATE_ADD(?, INTERVAL ? DAY), ?, ?)`,
-          [torneoId, ronda, base[0].primera_fecha, indice, a, b]
+           VALUES (?, ?, DATE_ADD(?, INTERVAL ${indice} DAY), ?, ?)`,
+          [torneoId, ronda, base[0].primera_fecha, a, b]
         );
       }
     }
