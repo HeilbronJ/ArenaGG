@@ -7,6 +7,7 @@ const soloLider = [verificarToken, handlers.exigirLiderDelEquipo];
 const { recibirImagen, CARPETA_SUBIDAS } = require("./subidas");
 const organizador = require("./organizadorHandlers");
 const administrador = require("./adminHandlers");
+const { iniciarPlanificadorCalendarios } = require("./planificadorCalendarios");
 const soloOrganizador = [verificarToken, organizador.exigirOrganizador];
 const soloAdmin = [verificarToken, administrador.exigirAdmin];
 
@@ -91,6 +92,8 @@ app.get("/api/admin/solicitudes", ...soloAdmin, administrador.obtenerSolicitudes
 app.patch("/api/admin/solicitudes/:id", ...soloAdmin, administrador.resolverSolicitud);
 
 const PUERTO = process.env.PORT || 3000;
+iniciarPlanificadorCalendarios();
+
 app.listen(PUERTO, () => {
   console.log(`Servidor ArenaGG escuchando en http://localhost:${PUERTO}`);
 });
