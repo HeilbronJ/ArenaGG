@@ -2,7 +2,7 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const handlers = require("./handlers");
-const { verificarToken, tokenOpcional, verificarAdmin } = require("./auth");
+const { verificarToken, tokenOpcional } = require("./auth");
 const soloLider = [verificarToken, handlers.exigirLiderDelEquipo];
 const { recibirImagen, CARPETA_SUBIDAS } = require("./subidas");
 const organizador = require("./organizadorHandlers");
