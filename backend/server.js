@@ -76,6 +76,7 @@ app.post("/api/organizador/torneos", ...soloOrganizador, organizador.crearTorneo
 app.put("/api/organizador/torneos/:id", ...soloOrganizador, organizador.actualizarTorneo);
 app.post("/api/organizador/torneos/:id/publicar", ...soloOrganizador, organizador.publicarTorneo);
 app.post("/api/organizador/torneos/:id/cancelar", ...soloOrganizador, organizador.cancelarTorneo);
+app.put("/api/organizador/torneos/:id/partidos/:partidoId/resultado", ...soloOrganizador, organizador.guardarResultado);
 
 //rutas exclusivas del administrador (el rol se valida contra la BD)
 app.get("/api/admin/resumen", ...soloAdmin, administrador.obtenerResumen);
