@@ -136,8 +136,12 @@ async function leerDatos(cuerpo) {
   if (inscripcionInicio >= inscripcionFin) {
     throw new ErrorDeNegocio(400, "Las inscripciones deben cerrar después de abrir.");
   }
-  if (inscripcionFin > fechaInicio) {
-    throw new ErrorDeNegocio(400, "Las inscripciones deben cerrar antes de que empiece el torneo.");
+  const [inicioProgramado] = await pool.query(
+    "SELECT DATE_FORMAT(DATE_ADD(?, INTERVAL 24 HOUR), '%Y-%m-%d %H:%i:%s') AS fecha",
+    [inscripcionFin]
+  );
+  if (fechaInicio !== inicioProgramado[0].fecha) {
+    throw new ErrorDeNegocio(400, "La fecha de inicio debe ser exactamente 24 horas después del cierre de inscripciones.");
   }
   if (fechaFin && fechaFin <= fechaInicio) {
     throw new ErrorDeNegocio(400, "El torneo debe terminar después de empezar.");
