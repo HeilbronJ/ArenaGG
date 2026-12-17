@@ -1,10 +1,7 @@
 -- Ejecutar una sola vez en la base de datos ArenaGG que ya existe.
--- La columna también está incluida en el esquema completo arenagg.sql.
+-- Esta migración agrega el indicador usado para evitar generar dos veces el calendario.
+-- El límite de 16 también se valida en el backend. No se agrega un CHECK a una base
+-- existente para no bloquear la migración si ya contiene torneos históricos con cupos mayores.
 ALTER TABLE torneos
   ADD COLUMN calendario_generado_en DATETIME NULL
   AFTER indicaciones_actualizadas_en;
-
--- Mantiene el límite también a nivel de base de datos.
-ALTER TABLE torneos
-  ADD CONSTRAINT chk_torneos_max_participantes
-  CHECK (max_participantes BETWEEN 2 AND 16);
