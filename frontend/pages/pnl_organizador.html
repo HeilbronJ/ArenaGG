@@ -168,7 +168,8 @@
           </div>
           <div class="admin-campo">
             <label for="torneo-cupo">Cupo máximo (jugadores o equipos)</label>
-            <input type="number" id="torneo-cupo" name="cupo" min="2" max="1024" required>
+            <input type="number" id="torneo-cupo" name="cupo" min="2" max="16" required>
+            <small>Máximo 16 participantes por torneo.</small>
           </div>
           <div class="admin-campo" id="campo-por-equipo" hidden>
             <label for="torneo-por-equipo">Jugadores por equipo</label>
@@ -184,7 +185,9 @@
           </div>
           <div class="admin-campo">
             <label for="torneo-inicio">Inicia el torneo</label>
-            <input type="datetime-local" id="torneo-inicio" name="fecha_inicio" required>
+            <input type="datetime-local" id="torneo-inicio" name="fecha_inicio" required readonly>
+            <small>Se calcula automáticamente: 24 horas después del cierre de inscripciones.</small>
+            <small>Debe coincidir con la fecha del primer partido: 24 horas después del cierre de inscripciones.</small>
           </div>
           <div class="admin-campo">
             <label for="torneo-fin">Termina el torneo (opcional)</label>

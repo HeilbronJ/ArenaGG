@@ -225,6 +225,31 @@
 
   // ----- Crear y editar (un solo formulario) -----
 
+  // La primera jornada comienza exactamente 24 horas después del cierre de inscripciones.
+  // Se calcula aquí para evitar que el organizador tenga que introducir ambas fechas a mano.
+  function sincronizarFechaInicio() {
+    if (!campoInscripcionFin.value) {
+      campoInicio.value = "";
+      return;
+    }
+
+    const [fecha, hora] = campoInscripcionFin.value.split("T");
+    if (!fecha || !hora) return;
+
+    const [anio, mes, dia] = fecha.split("-").map(Number);
+    const [horas, minutos] = hora.split(":").map(Number);
+    const inicio = new Date(anio, mes - 1, dia, horas, minutos);
+    inicio.setHours(inicio.getHours() + 24);
+
+    const dos = (valor) => String(valor).padStart(2, "0");
+    campoInicio.value =
+      `${inicio.getFullYear()}-${dos(inicio.getMonth() + 1)}-${dos(inicio.getDate())}T` +
+      `${dos(inicio.getHours())}:${dos(inicio.getMinutes())}`;
+  }
+
+  campoInscripcionFin.addEventListener("input", sincronizarFechaInicio);
+  campoInscripcionFin.addEventListener("change", sincronizarFechaInicio);
+
   function alternarCampoPorEquipo() {
     contenedorPorEquipo.hidden = campoModalidad.value !== 'equipos';
   }
@@ -241,6 +266,7 @@
       campo.disabled = false;
     });
     campoCupo.min = '2';
+    campoCupo.max = '16';
     avisoFormulario.hidden = true;
 
     if (!torneo) return;
@@ -317,8 +343,8 @@
   function validar(datos) {
     if (datos.nombre.length < 3) return 'El nombre del torneo debe tener al menos 3 caracteres.';
     if (!datos.juego_id) return 'Elige el juego del torneo.';
-    if (!Number.isInteger(datos.cupo) || datos.cupo < Number(campoCupo.min)) {
-      return `El cupo debe ser un número de ${campoCupo.min} o más.`;
+    if (!Number.isInteger(datos.cupo) || datos.cupo < Number(campoCupo.min) || datos.cupo > 16) {
+      return 'El cupo debe ser un número entre 2 y 16 participantes.';
     }
     if (datos.modalidad === 'equipos' && (!Number.isInteger(datos.jugadores_por_equipo) || datos.jugadores_por_equipo < 2)) {
       return 'Indica cuántos jugadores tiene cada equipo (2 o más).';
@@ -327,7 +353,20 @@
       return 'Completa las fechas de inscripción y la fecha de inicio.';
     }
     if (datos.inscripcion_inicio >= datos.inscripcion_fin) return 'Las inscripciones deben cerrar después de abrir.';
-    if (datos.inscripcion_fin > datos.fecha_inicio) return 'Las inscripciones deben cerrar antes de que empiece el torneo.';
+    const primerPartido = new Date(datos.inscripcion_fin.replace(' ', 'T'));
+    primerPartido.setHours(primerPartido.getHours() + 24);
+    const fechaPrimerPartido = [
+      primerPartido.getFullYear(),
+      String(primerPartido.getMonth() + 1).padStart(2, '0'),
+      String(primerPartido.getDate()).padStart(2, '0'),
+    ].join('-') + ' ' + [
+      String(primerPartido.getHours()).padStart(2, '0'),
+      String(primerPartido.getMinutes()).padStart(2, '0'),
+      '00',
+    ].join(':');
+    if (datos.fecha_inicio !== fechaPrimerPartido) {
+      return 'La fecha de inicio debe ser exactamente 24 horas después del cierre de inscripciones.';
+    }
     if (datos.fecha_fin && datos.fecha_fin <= datos.fecha_inicio) return 'El torneo debe terminar después de empezar.';
     return '';
   }

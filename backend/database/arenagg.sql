@@ -92,13 +92,15 @@ CREATE TABLE torneos (
   indicaciones       TEXT NULL,                     -- código de sala, etc. (solo inscritos)
   sala_indicaciones VARCHAR(40) NULL,
   indicaciones_actualizadas_en DATETIME NULL,
+  calendario_generado_en DATETIME NULL,             -- evita generar el calendario más de una vez
   estado             ENUM('borrador','publicado','cancelado','finalizado') NOT NULL DEFAULT 'publicado',
   activo             TINYINT(1) NOT NULL DEFAULT 1,
   creado_en          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (organizador_id) REFERENCES usuarios(id),
   FOREIGN KEY (juego_id)       REFERENCES juegos(id),
   CHECK (inscripcion_inicio < inscripcion_fin),
-  CHECK (inscripcion_fin <= fecha_inicio)
+  CHECK (inscripcion_fin <= fecha_inicio),
+  CHECK (max_participantes BETWEEN 2 AND 16)
 );
 -- NO se guardan: "abierto", "en curso", "lleno", cupos disponibles -> se calculan con fechas y COUNT.
 
@@ -219,6 +221,7 @@ CREATE TABLE canjes (
 CREATE INDEX idx_torneos_fechas  ON torneos (fecha_inicio, inscripcion_fin);
 CREATE INDEX idx_inscr_torneo    ON inscripciones (torneo_id, activo);
 CREATE INDEX idx_partidos_torneo ON partidos (torneo_id, fecha_hora);
+CREATE INDEX idx_partidos_pendientes ON partidos (torneo_id, jugado);
 CREATE INDEX idx_monedas_usuario ON monedas_movimientos (usuario_id, creado_en);
 CREATE INDEX idx_invitaciones_invitado ON equipo_invitaciones (invitado_id, estado);
 CREATE INDEX idx_solicitudes_estado ON solicitudes_organizador (estado, creada_en);

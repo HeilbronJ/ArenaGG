@@ -1,4 +1,5 @@
 const pool = require("./database/conexion");
+const { calcularPosiciones } = require("./posiciones");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const fs = require("fs");
@@ -188,11 +189,11 @@ async function obtenerTorneos(req, res) {
          t.nombre,
          t.modalidad,
          COALESCE(t.jugadores_por_equipo, 1) AS tamano_equipo,
-         t.max_participantes AS cupo_equipos,
+         LEAST(t.max_participantes, 16) AS cupo_equipos,
          (SELECT COUNT(*) FROM inscripciones i WHERE i.torneo_id = t.id AND i.activo = 1) AS equipos_inscritos,
          DATE_FORMAT(t.fecha_inicio, '%Y-%m-%d') AS inicia_en,
          CASE
-           WHEN t.estado = 'finalizado' OR (t.fecha_fin IS NOT NULL AND NOW() > t.fecha_fin) THEN 'finalizado'
+           WHEN t.estado = 'finalizado' THEN 'finalizado'
            WHEN NOW() >= t.fecha_inicio THEN 'en_curso'
            ELSE 'abierto'
          END AS estado
@@ -1210,7 +1211,6 @@ async function desactivarEquipo(req, res) {
        FROM inscripciones i
        JOIN torneos t ON t.id = i.torneo_id
        WHERE i.equipo_id = ? AND i.activo = 1 AND t.activo = 1 AND t.estado = 'publicado'
-         AND (t.fecha_fin IS NULL OR t.fecha_fin >= NOW())
        LIMIT 1`,
       [req.equipo.id]
     );
@@ -1250,7 +1250,7 @@ async function retirarEquipoDeTorneosActivos(conexion, idEquipo) {
   await conexion.query(
     `UPDATE inscripciones SET activo = 0
      WHERE equipo_id = ? AND torneo_id IN (
-       SELECT id FROM torneos WHERE estado = 'publicado' AND (fecha_fin IS NULL OR fecha_fin >= NOW())
+       SELECT id FROM torneos WHERE estado = 'publicado'
      )`,
     [idEquipo]
   );
@@ -1355,8 +1355,10 @@ async function inscribirse(req, res) {
         "SELECT COUNT(*) AS total FROM inscripciones WHERE torneo_id = ? AND activo = 1",
         [idTorneo]
       );
-      if (cupo[0].total >= torneo.max_participantes) {
-        throw new ErrorDeNegocio(409, "Este torneo ya está lleno.");
+      // También limita a 16 los torneos antiguos cuyo cupo guardado sea mayor.
+      const limiteParticipantes = Math.min(Number(torneo.max_participantes), 16);
+      if (Number(cupo[0].total) >= limiteParticipantes) {
+        throw new ErrorDeNegocio(409, "Este torneo ya alcanzó el límite de 16 participantes o su cupo configurado.");
       }
 
       if (previas.length > 0) {
@@ -1478,7 +1480,7 @@ async function obtenerMisInscripciones(req, res) {
       j.nombre AS juego, j.imagen_url AS imagen,
       DATE_FORMAT(t.fecha_inicio, '%Y-%m-%d') AS inicia_en,
       CASE
-        WHEN t.estado = 'finalizado' OR (t.fecha_fin IS NOT NULL AND NOW() > t.fecha_fin) THEN 'finalizado'
+        WHEN t.estado = 'finalizado' THEN 'finalizado'
         WHEN NOW() >= t.fecha_inicio THEN 'en_curso'
         ELSE 'abierto'
       END AS estado`;
@@ -1537,7 +1539,7 @@ async function obtenerTorneo(req, res) {
       `SELECT
          t.id, t.nombre, t.descripcion, t.modalidad,
          COALESCE(t.jugadores_por_equipo, 1) AS tamano_equipo,
-         t.max_participantes AS cupo, t.organizador_id, t.indicaciones, t.sala_indicaciones,
+         LEAST(t.max_participantes, 16) AS cupo, t.organizador_id, t.indicaciones, t.sala_indicaciones,
          DATE_FORMAT(t.indicaciones_actualizadas_en, '%Y-%m-%d %H:%i:%s') AS indicaciones_actualizadas_en,
          u.nombre_usuario AS organizador,
          j.id AS juego_id, j.nombre AS juego, j.categoria, j.imagen_url AS imagen,
@@ -1552,7 +1554,7 @@ async function obtenerTorneo(req, res) {
            ELSE 'abierta'
          END AS inscripcion_fase,
          CASE
-           WHEN t.estado = 'finalizado' OR (t.fecha_fin IS NOT NULL AND NOW() > t.fecha_fin) THEN 'finalizado'
+           WHEN t.estado = 'finalizado' THEN 'finalizado'
            WHEN NOW() >= t.fecha_inicio THEN 'en_curso'
            ELSE 'abierto'
          END AS estado
@@ -1599,44 +1601,8 @@ async function obtenerTorneo(req, res) {
       [id]
     );
 
-    // 4. Tabla de posiciones: se calcula con los partidos jugados (victoria 3, empate 1)
-    const tabla = new Map(
-      participantes.map((p) => [
-        p.inscripcion_id,
-        { inscripcion_id: p.inscripcion_id, nombre: p.nombre, pj: 0, g: 0, e: 0, p: 0, gf: 0, gc: 0, pts: 0 },
-      ])
-    );
-
-    for (const partido of partidos) {
-      if (!partido.jugado) continue;
-      const a = tabla.get(partido.inscripcion_a);
-      const b = tabla.get(partido.inscripcion_b);
-      if (!a || !b) continue; // alguno se retiró del torneo
-
-      a.pj++;
-      b.pj++;
-      a.gf += partido.puntaje_a;
-      a.gc += partido.puntaje_b;
-      b.gf += partido.puntaje_b;
-      b.gc += partido.puntaje_a;
-
-      if (partido.puntaje_a > partido.puntaje_b) {
-        a.g++; a.pts += 3; b.p++;
-      } else if (partido.puntaje_a < partido.puntaje_b) {
-        b.g++; b.pts += 3; a.p++;
-      } else {
-        a.e++; b.e++; a.pts++; b.pts++;
-      }
-    }
-
-    // Orden: puntos, diferencia, puntos a favor y nombre.
-    const posiciones = [...tabla.values()].sort(
-      (x, y) =>
-        y.pts - x.pts ||
-        (y.gf - y.gc) - (x.gf - x.gc) ||
-        y.gf - x.gf ||
-        x.nombre.localeCompare(y.nombre, "es")
-    );
+    // 4. Tabla de posiciones calculada a partir de los resultados guardados.
+    const posiciones = calcularPosiciones(participantes, partidos);
 
     // 5. Quién pregunta y qué puede hacer (sale del token, si lo hay)
     let cuenta = null;

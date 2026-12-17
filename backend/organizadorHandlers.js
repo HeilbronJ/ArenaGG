@@ -22,7 +22,7 @@ const FASE_SQL = `
   CASE
     WHEN t.estado = 'borrador' THEN 'borrador'
     WHEN t.estado = 'cancelado' THEN 'cancelado'
-    WHEN t.estado = 'finalizado' OR (t.fecha_fin IS NOT NULL AND NOW() > t.fecha_fin) THEN 'finalizado'
+    WHEN t.estado = 'finalizado' THEN 'finalizado'
     WHEN NOW() >= t.fecha_inicio THEN 'en_curso'
     ELSE 'abierto'
   END`;
@@ -110,8 +110,8 @@ async function leerDatos(cuerpo) {
   }
 
   const cupo = Number(c.cupo);
-  if (!Number.isInteger(cupo) || cupo < 2 || cupo > 1024) {
-    throw new ErrorDeNegocio(400, "El cupo debe ser un número entre 2 y 1024.");
+  if (!Number.isInteger(cupo) || cupo < 2 || cupo > 16) {
+    throw new ErrorDeNegocio(400, "El cupo debe ser un número entre 2 y 16 participantes.");
   }
 
   let jugadoresPorEquipo = null;
@@ -136,8 +136,12 @@ async function leerDatos(cuerpo) {
   if (inscripcionInicio >= inscripcionFin) {
     throw new ErrorDeNegocio(400, "Las inscripciones deben cerrar después de abrir.");
   }
-  if (inscripcionFin > fechaInicio) {
-    throw new ErrorDeNegocio(400, "Las inscripciones deben cerrar antes de que empiece el torneo.");
+  const [inicioProgramado] = await pool.query(
+    "SELECT DATE_FORMAT(DATE_ADD(?, INTERVAL 24 HOUR), '%Y-%m-%d %H:%i:%s') AS fecha",
+    [inscripcionFin]
+  );
+  if (fechaInicio !== inicioProgramado[0].fecha) {
+    throw new ErrorDeNegocio(400, "La fecha de inicio debe ser exactamente 24 horas después del cierre de inscripciones.");
   }
   if (fechaFin && fechaFin <= fechaInicio) {
     throw new ErrorDeNegocio(400, "El torneo debe terminar después de empezar.");
@@ -164,7 +168,7 @@ async function leerDatos(cuerpo) {
 async function consultarTorneos(donde, parametros) {
   const [filas] = await pool.query(
     `SELECT t.id, t.nombre, t.descripcion, t.juego_id, j.nombre AS juego, t.modalidad,
-            t.jugadores_por_equipo, t.max_participantes AS cupo,
+            t.jugadores_por_equipo, LEAST(t.max_participantes, 16) AS cupo,
             (SELECT COUNT(*) FROM inscripciones i WHERE i.torneo_id = t.id AND i.activo = 1) AS inscritos,
             DATE_FORMAT(t.inscripcion_inicio, '${FORMATO_FECHA}') AS inscripcion_inicio,
             DATE_FORMAT(t.inscripcion_fin, '${FORMATO_FECHA}') AS inscripcion_fin,
@@ -299,13 +303,12 @@ const actualizarTorneo = protegido("actualizarTorneo", async (req, res) => {
   await enTransaccion(async (conexion) => {
     // Se bloquea la fila: una inscripción que llegue a la vez espera a que termine la edición.
     const [filas] = await conexion.query(
-      `SELECT t.estado, t.nombre, t.juego_id, t.modalidad, t.max_participantes AS cupo, t.jugadores_por_equipo,
+      `SELECT t.estado, t.nombre, t.juego_id, t.modalidad, LEAST(t.max_participantes, 16) AS cupo, t.jugadores_por_equipo,
               DATE_FORMAT(t.inscripcion_inicio, '${FORMATO_FECHA}') AS inscripcion_inicio,
               DATE_FORMAT(t.inscripcion_fin, '${FORMATO_FECHA}') AS inscripcion_fin,
               DATE_FORMAT(t.fecha_inicio, '${FORMATO_FECHA}') AS fecha_inicio,
               DATE_FORMAT(NOW(), '${FORMATO_FECHA}') AS ahora,
               (NOW() >= t.fecha_inicio) AS iniciado,
-              (t.fecha_fin IS NOT NULL AND NOW() > t.fecha_fin) AS terminado,
               (SELECT COUNT(*) FROM inscripciones i WHERE i.torneo_id = t.id AND i.activo = 1) AS inscritos
        FROM torneos t
        WHERE t.id = ? AND t.organizador_id = ? AND t.activo = 1
@@ -316,7 +319,7 @@ const actualizarTorneo = protegido("actualizarTorneo", async (req, res) => {
     const actual = filas[0];
     if (!actual) throw new ErrorDeNegocio(404, "Ese torneo no existe.");
 
-    if (["cancelado", "finalizado"].includes(actual.estado) || actual.terminado) {
+    if (["cancelado", "finalizado"].includes(actual.estado)) {
       throw new ErrorDeNegocio(409, "Este torneo ya no se puede editar.");
     }
 
@@ -408,7 +411,7 @@ const cancelarTorneo = protegido("cancelarTorneo", async (req, res) => {
 
   await enTransaccion(async (conexion) => {
     const [filas] = await conexion.query(
-      `SELECT t.nombre, t.estado, (t.fecha_fin IS NOT NULL AND NOW() > t.fecha_fin) AS terminado
+      `SELECT t.nombre, t.estado
        FROM torneos t
        WHERE t.id = ? AND t.organizador_id = ? AND t.activo = 1
        FOR UPDATE`,
@@ -418,7 +421,7 @@ const cancelarTorneo = protegido("cancelarTorneo", async (req, res) => {
 
     if (!torneo) throw new ErrorDeNegocio(404, "Ese torneo no existe.");
     if (torneo.estado === "cancelado") throw new ErrorDeNegocio(409, "Este torneo ya está cancelado.");
-    if (torneo.estado === "finalizado" || torneo.terminado) {
+    if (torneo.estado === "finalizado") {
       throw new ErrorDeNegocio(409, "Un torneo finalizado no se puede cancelar.");
     }
 
@@ -444,7 +447,97 @@ const cancelarTorneo = protegido("cancelarTorneo", async (req, res) => {
   res.json({ ok: true });
 });
 
+
+
+// ----- PUT /api/organizador/torneos/:id/partidos/:partidoId/resultado -----
+// El organizador dueño del torneo puede registrar o corregir el marcador.
+const guardarResultado = protegido("guardarResultado", async (req, res) => {
+  const torneoId = leerId(req);
+  const partidoId = Number(req.params.partidoId);
+  if (!Number.isInteger(partidoId) || partidoId < 1) {
+    throw new ErrorDeNegocio(400, "Id de partido no válido.");
+  }
+
+  const { puntaje_a: puntajeA, puntaje_b: puntajeB } = req.body || {};
+  if (
+    !Number.isInteger(puntajeA) || puntajeA < 0 || puntajeA > 65535 ||
+    !Number.isInteger(puntajeB) || puntajeB < 0 || puntajeB > 65535
+  ) {
+    throw new ErrorDeNegocio(400, "Los marcadores deben ser números enteros entre 0 y 65535.");
+  }
+
+  const estado = await enTransaccion(async (conexion) => {
+    const [torneos] = await conexion.query(
+      `SELECT estado, calendario_generado_en
+       FROM torneos
+       WHERE id = ? AND organizador_id = ? AND activo = 1
+       FOR UPDATE`,
+      [torneoId, req.usuario.id]
+    );
+    const torneo = torneos[0];
+
+    if (!torneo) throw new ErrorDeNegocio(404, "Ese torneo no existe o no te pertenece.");
+    if (!["publicado", "finalizado"].includes(torneo.estado)) {
+      throw new ErrorDeNegocio(409, "Este torneo no está disponible para registrar resultados.");
+    }
+    if (!torneo.calendario_generado_en) {
+      throw new ErrorDeNegocio(409, "El calendario todavía no se ha generado.");
+    }
+
+    const [partidos] = await conexion.query(
+      `SELECT id, inscripcion_a, inscripcion_b
+       FROM partidos
+       WHERE id = ? AND torneo_id = ?
+       FOR UPDATE`,
+      [partidoId, torneoId]
+    );
+    const partido = partidos[0];
+    if (!partido) throw new ErrorDeNegocio(404, "Ese partido no pertenece a este torneo.");
+
+    const [participantesActivos] = await conexion.query(
+      `SELECT id
+       FROM inscripciones
+       WHERE torneo_id = ? AND activo = 1 AND id IN (?, ?)
+       FOR UPDATE`,
+      [torneoId, partido.inscripcion_a, partido.inscripcion_b]
+    );
+    if (participantesActivos.length !== 2) {
+      throw new ErrorDeNegocio(409, "Uno de los participantes ya no está activo en este torneo.");
+    }
+
+    const ganadorId =
+      puntajeA > puntajeB ? partido.inscripcion_a :
+      puntajeB > puntajeA ? partido.inscripcion_b : null;
+
+    await conexion.query(
+      `UPDATE partidos
+       SET puntaje_a = ?, puntaje_b = ?, ganador_id = ?, jugado = 1
+       WHERE id = ? AND torneo_id = ?`,
+      [puntajeA, puntajeB, ganadorId, partidoId, torneoId]
+    );
+
+    const [pendientes] = await conexion.query(
+      "SELECT COUNT(*) AS total FROM partidos WHERE torneo_id = ? AND jugado = 0",
+      [torneoId]
+    );
+    const finalizado = Number(pendientes[0].total) === 0;
+
+    await conexion.query(
+      "UPDATE torneos SET estado = ? WHERE id = ?",
+      [finalizado ? "finalizado" : "publicado", torneoId]
+    );
+
+    return finalizado;
+  });
+
+  res.json({
+    ok: true,
+    mensaje: estado ? "Resultado guardado. El torneo ha finalizado." : "Resultado guardado correctamente.",
+    finalizado: estado,
+  });
+});
+
 module.exports = {
   exigirOrganizador, obtenerResumen, listarTorneos, crearTorneo, actualizarTorneo,
-  publicarTorneo, cancelarTorneo,
+  publicarTorneo, cancelarTorneo, guardarResultado,
 };

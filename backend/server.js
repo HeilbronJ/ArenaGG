@@ -7,6 +7,7 @@ const soloLider = [verificarToken, handlers.exigirLiderDelEquipo];
 const { recibirImagen, CARPETA_SUBIDAS } = require("./subidas");
 const organizador = require("./organizadorHandlers");
 const administrador = require("./adminHandlers");
+const { iniciarPlanificadorCalendarios } = require("./planificadorCalendarios");
 const soloOrganizador = [verificarToken, organizador.exigirOrganizador];
 const soloAdmin = [verificarToken, administrador.exigirAdmin];
 
@@ -76,6 +77,7 @@ app.post("/api/organizador/torneos", ...soloOrganizador, organizador.crearTorneo
 app.put("/api/organizador/torneos/:id", ...soloOrganizador, organizador.actualizarTorneo);
 app.post("/api/organizador/torneos/:id/publicar", ...soloOrganizador, organizador.publicarTorneo);
 app.post("/api/organizador/torneos/:id/cancelar", ...soloOrganizador, organizador.cancelarTorneo);
+app.put("/api/organizador/torneos/:id/partidos/:partidoId/resultado", ...soloOrganizador, organizador.guardarResultado);
 
 //rutas exclusivas del administrador (el rol se valida contra la BD)
 app.get("/api/admin/resumen", ...soloAdmin, administrador.obtenerResumen);
@@ -90,6 +92,8 @@ app.get("/api/admin/solicitudes", ...soloAdmin, administrador.obtenerSolicitudes
 app.patch("/api/admin/solicitudes/:id", ...soloAdmin, administrador.resolverSolicitud);
 
 const PUERTO = process.env.PORT || 3000;
+iniciarPlanificadorCalendarios();
+
 app.listen(PUERTO, () => {
   console.log(`Servidor ArenaGG escuchando en http://localhost:${PUERTO}`);
 });

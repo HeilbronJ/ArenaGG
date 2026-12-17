@@ -43,6 +43,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const calendario = document.querySelector("#lista-calendario");
   const calendarioVacio = document.querySelector("#calendario-vacio");
   const plantillaPartido = document.querySelector("#plantilla-partido");
+  const editorResultado = document.querySelector("#resultado-editor");
+  const formularioResultado = document.querySelector("#formulario-resultado");
+  const selectorPartido = document.querySelector("#resultado-partido");
+  const campoResultadoA = document.querySelector("#resultado-a");
+  const campoResultadoB = document.querySelector("#resultado-b");
+  const mensajeResultado = document.querySelector("#mensaje-resultado");
 
   // Posiciones
   const tablaPosiciones = document.querySelector("#tabla-posiciones");
@@ -390,7 +396,72 @@ document.addEventListener("DOMContentLoaded", () => {
 
     calendarioVacio.hidden = partidos.length > 0;
     filtroCalendario.hidden = partidos.length === 0;
+    pintarEditorResultado();
   }
+
+  // Solo el organizador del torneo puede registrar o corregir marcadores.
+  function pintarEditorResultado() {
+    if (!editorResultado) return;
+    editorResultado.hidden =
+      !datos.yo.es_organizador ||
+      datos.partidos.length === 0 ||
+      datos.torneo.estado === "cancelado";
+
+    if (editorResultado.hidden) return;
+
+    const anterior = selectorPartido.value;
+    selectorPartido.replaceChildren(
+      ...datos.partidos.map((partido) => new Option(
+        `${partido.ronda} · ${partido.nombre_a} vs ${partido.nombre_b}`,
+        String(partido.id)
+      ))
+    );
+    if (datos.partidos.some((partido) => String(partido.id) === anterior)) {
+      selectorPartido.value = anterior;
+    }
+    cargarMarcadorSeleccionado();
+  }
+
+  function cargarMarcadorSeleccionado() {
+    const partido = datos.partidos.find((fila) => String(fila.id) === selectorPartido.value);
+    if (!partido) return;
+    campoResultadoA.value = partido.jugado ? partido.puntaje_a : "";
+    campoResultadoB.value = partido.jugado ? partido.puntaje_b : "";
+  }
+
+  escuchar(selectorPartido, "change", cargarMarcadorSeleccionado);
+
+  escuchar(formularioResultado, "submit", async (evento) => {
+    evento.preventDefault();
+    mensajeResultado.hidden = true;
+
+    const partidoId = selectorPartido.value;
+    const puntajeA = Number(campoResultadoA.value);
+    const puntajeB = Number(campoResultadoB.value);
+    if (
+      !Number.isInteger(puntajeA) || puntajeA < 0 || puntajeA > 65535 ||
+      !Number.isInteger(puntajeB) || puntajeB < 0 || puntajeB > 65535
+    ) {
+      mostrarMensaje(mensajeResultado, "Ingresa dos marcadores enteros válidos.", true);
+      return;
+    }
+
+    const boton = formularioResultado.querySelector('button[type="submit"]');
+    boton.disabled = true;
+    const resultado = await llamarApi(
+      `/organizador/torneos/${idTorneo}/partidos/${partidoId}/resultado`,
+      { metodo: "PUT", datos: { puntaje_a: puntajeA, puntaje_b: puntajeB } }
+    );
+    boton.disabled = false;
+
+    if (!resultado.ok) {
+      mostrarMensaje(mensajeResultado, resultado.mensaje || "No se pudo guardar el resultado.", true);
+      return;
+    }
+
+    await cargarTorneo();
+    mostrarMensaje(mensajeResultado, resultado.mensaje || "Resultado guardado.", false);
+  });
 
   // Llena el selector del calendario con los participantes y conserva lo que estaba elegido.
   function pintarFiltroCalendario() {
