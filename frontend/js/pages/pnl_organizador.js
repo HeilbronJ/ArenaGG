@@ -328,7 +328,20 @@
       return 'Completa las fechas de inscripción y la fecha de inicio.';
     }
     if (datos.inscripcion_inicio >= datos.inscripcion_fin) return 'Las inscripciones deben cerrar después de abrir.';
-    if (datos.inscripcion_fin > datos.fecha_inicio) return 'Las inscripciones deben cerrar antes de que empiece el torneo.';
+    const primerPartido = new Date(datos.inscripcion_fin.replace(' ', 'T'));
+    primerPartido.setHours(primerPartido.getHours() + 24);
+    const fechaPrimerPartido = [
+      primerPartido.getFullYear(),
+      String(primerPartido.getMonth() + 1).padStart(2, '0'),
+      String(primerPartido.getDate()).padStart(2, '0'),
+    ].join('-') + ' ' + [
+      String(primerPartido.getHours()).padStart(2, '0'),
+      String(primerPartido.getMinutes()).padStart(2, '0'),
+      '00',
+    ].join(':');
+    if (datos.fecha_inicio !== fechaPrimerPartido) {
+      return 'La fecha de inicio debe ser exactamente 24 horas después del cierre de inscripciones.';
+    }
     if (datos.fecha_fin && datos.fecha_fin <= datos.fecha_inicio) return 'El torneo debe terminar después de empezar.';
     return '';
   }
