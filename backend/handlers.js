@@ -192,7 +192,7 @@ async function obtenerTorneos(req, res) {
          (SELECT COUNT(*) FROM inscripciones i WHERE i.torneo_id = t.id AND i.activo = 1) AS equipos_inscritos,
          DATE_FORMAT(t.fecha_inicio, '%Y-%m-%d') AS inicia_en,
          CASE
-           WHEN t.estado = 'finalizado' OR (t.fecha_fin IS NOT NULL AND NOW() > t.fecha_fin) THEN 'finalizado'
+           WHEN t.estado = 'finalizado' THEN 'finalizado'
            WHEN NOW() >= t.fecha_inicio THEN 'en_curso'
            ELSE 'abierto'
          END AS estado
@@ -1210,7 +1210,6 @@ async function desactivarEquipo(req, res) {
        FROM inscripciones i
        JOIN torneos t ON t.id = i.torneo_id
        WHERE i.equipo_id = ? AND i.activo = 1 AND t.activo = 1 AND t.estado = 'publicado'
-         AND (t.fecha_fin IS NULL OR t.fecha_fin >= NOW())
        LIMIT 1`,
       [req.equipo.id]
     );
@@ -1250,7 +1249,7 @@ async function retirarEquipoDeTorneosActivos(conexion, idEquipo) {
   await conexion.query(
     `UPDATE inscripciones SET activo = 0
      WHERE equipo_id = ? AND torneo_id IN (
-       SELECT id FROM torneos WHERE estado = 'publicado' AND (fecha_fin IS NULL OR fecha_fin >= NOW())
+       SELECT id FROM torneos WHERE estado = 'publicado'
      )`,
     [idEquipo]
   );
@@ -1478,7 +1477,7 @@ async function obtenerMisInscripciones(req, res) {
       j.nombre AS juego, j.imagen_url AS imagen,
       DATE_FORMAT(t.fecha_inicio, '%Y-%m-%d') AS inicia_en,
       CASE
-        WHEN t.estado = 'finalizado' OR (t.fecha_fin IS NOT NULL AND NOW() > t.fecha_fin) THEN 'finalizado'
+        WHEN t.estado = 'finalizado' THEN 'finalizado'
         WHEN NOW() >= t.fecha_inicio THEN 'en_curso'
         ELSE 'abierto'
       END AS estado`;
@@ -1552,7 +1551,7 @@ async function obtenerTorneo(req, res) {
            ELSE 'abierta'
          END AS inscripcion_fase,
          CASE
-           WHEN t.estado = 'finalizado' OR (t.fecha_fin IS NOT NULL AND NOW() > t.fecha_fin) THEN 'finalizado'
+           WHEN t.estado = 'finalizado' THEN 'finalizado'
            WHEN NOW() >= t.fecha_inicio THEN 'en_curso'
            ELSE 'abierto'
          END AS estado
