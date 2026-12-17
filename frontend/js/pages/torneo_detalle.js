@@ -402,7 +402,10 @@ document.addEventListener("DOMContentLoaded", () => {
   // Solo el organizador del torneo puede registrar o corregir marcadores.
   function pintarEditorResultado() {
     if (!editorResultado) return;
-    editorResultado.hidden = !datos.yo.es_organizador || datos.partidos.length === 0;
+    editorResultado.hidden =
+      !datos.yo.es_organizador ||
+      datos.partidos.length === 0 ||
+      datos.torneo.estado === "cancelado";
 
     if (editorResultado.hidden) return;
 
