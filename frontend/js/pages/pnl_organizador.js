@@ -241,6 +241,7 @@
       campo.disabled = false;
     });
     campoCupo.min = '2';
+    campoCupo.max = '16';
     avisoFormulario.hidden = true;
 
     if (!torneo) return;
@@ -317,8 +318,8 @@
   function validar(datos) {
     if (datos.nombre.length < 3) return 'El nombre del torneo debe tener al menos 3 caracteres.';
     if (!datos.juego_id) return 'Elige el juego del torneo.';
-    if (!Number.isInteger(datos.cupo) || datos.cupo < Number(campoCupo.min)) {
-      return `El cupo debe ser un número de ${campoCupo.min} o más.`;
+    if (!Number.isInteger(datos.cupo) || datos.cupo < Number(campoCupo.min) || datos.cupo > 16) {
+      return 'El cupo debe ser un número entre 2 y 16 participantes.';
     }
     if (datos.modalidad === 'equipos' && (!Number.isInteger(datos.jugadores_por_equipo) || datos.jugadores_por_equipo < 2)) {
       return 'Indica cuántos jugadores tiene cada equipo (2 o más).';
