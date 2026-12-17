@@ -313,6 +313,27 @@
               </select>
             </div>
             <div class="calendario" id="lista-calendario"></div>
+
+            <section class="config-bloque" id="resultado-editor" hidden>
+              <h3 class="config-titulo">Registrar resultados</h3>
+              <p class="config-texto">Selecciona un partido para guardar o corregir su marcador. Un empate también es válido.</p>
+              <form class="config-formulario" id="formulario-resultado">
+                <div class="campo">
+                  <label class="campo-etiqueta" for="resultado-partido">Partido</label>
+                  <select class="campo-entrada" id="resultado-partido" required></select>
+                </div>
+                <div class="campo">
+                  <label class="campo-etiqueta" for="resultado-a">Marcador del primer participante</label>
+                  <input class="campo-entrada" id="resultado-a" type="number" min="0" max="65535" step="1" required>
+                </div>
+                <div class="campo">
+                  <label class="campo-etiqueta" for="resultado-b">Marcador del segundo participante</label>
+                  <input class="campo-entrada" id="resultado-b" type="number" min="0" max="65535" step="1" required>
+                </div>
+                <p class="mensaje-config" id="mensaje-resultado" role="status" hidden></p>
+                <button class="boton boton-principal" type="submit">Guardar resultado</button>
+              </form>
+            </section>
             <div class="panel-vacio" id="calendario-vacio" hidden>
               <p class="panel-texto">El calendario se publica cuando se cierran las inscripciones.</p>
             </div>
