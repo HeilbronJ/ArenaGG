@@ -1,4 +1,5 @@
 const pool = require("./database/conexion");
+const { calcularPosiciones } = require("./posiciones");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const fs = require("fs");
@@ -1598,44 +1599,8 @@ async function obtenerTorneo(req, res) {
       [id]
     );
 
-    // 4. Tabla de posiciones: se calcula con los partidos jugados (victoria 3, empate 1)
-    const tabla = new Map(
-      participantes.map((p) => [
-        p.inscripcion_id,
-        { inscripcion_id: p.inscripcion_id, nombre: p.nombre, pj: 0, g: 0, e: 0, p: 0, gf: 0, gc: 0, pts: 0 },
-      ])
-    );
-
-    for (const partido of partidos) {
-      if (!partido.jugado) continue;
-      const a = tabla.get(partido.inscripcion_a);
-      const b = tabla.get(partido.inscripcion_b);
-      if (!a || !b) continue; // alguno se retiró del torneo
-
-      a.pj++;
-      b.pj++;
-      a.gf += partido.puntaje_a;
-      a.gc += partido.puntaje_b;
-      b.gf += partido.puntaje_b;
-      b.gc += partido.puntaje_a;
-
-      if (partido.puntaje_a > partido.puntaje_b) {
-        a.g++; a.pts += 3; b.p++;
-      } else if (partido.puntaje_a < partido.puntaje_b) {
-        b.g++; b.pts += 3; a.p++;
-      } else {
-        a.e++; b.e++; a.pts++; b.pts++;
-      }
-    }
-
-    // Orden: puntos, diferencia, puntos a favor y nombre.
-    const posiciones = [...tabla.values()].sort(
-      (x, y) =>
-        y.pts - x.pts ||
-        (y.gf - y.gc) - (x.gf - x.gc) ||
-        y.gf - x.gf ||
-        x.nombre.localeCompare(y.nombre, "es")
-    );
+    // 4. Tabla de posiciones calculada a partir de los resultados guardados.
+    const posiciones = calcularPosiciones(participantes, partidos);
 
     // 5. Quién pregunta y qué puede hacer (sale del token, si lo hay)
     let cuenta = null;
