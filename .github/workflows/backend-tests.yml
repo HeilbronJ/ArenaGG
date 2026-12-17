@@ -3,10 +3,9 @@ name: Pruebas del backend
 on:
   push:
     branches:
-      - feature/h8-calendario-automatico
+      - main
   pull_request:
     branches:
-      - feature/h8-crear-torneo
       - main
 
 jobs:
