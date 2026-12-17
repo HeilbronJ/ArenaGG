@@ -99,7 +99,8 @@ CREATE TABLE torneos (
   FOREIGN KEY (organizador_id) REFERENCES usuarios(id),
   FOREIGN KEY (juego_id)       REFERENCES juegos(id),
   CHECK (inscripcion_inicio < inscripcion_fin),
-  CHECK (inscripcion_fin <= fecha_inicio)
+  CHECK (inscripcion_fin <= fecha_inicio),
+  CHECK (max_participantes BETWEEN 2 AND 16)
 );
 -- NO se guardan: "abierto", "en curso", "lleno", cupos disponibles -> se calculan con fechas y COUNT.
 
